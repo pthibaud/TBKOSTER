@@ -84,12 +84,6 @@ contains
 
       write (str_temp, *) i
       str = trim(adjustl(str_temp))
-
-      !integer,intent(in) :: i
-      !character(len=floor(log(real(abs(i),wp))/log(10.0_rp))+2) :: str
-
-      !print *, floor(log(real(abs(i),wp))/log(10.0_rp))+2
-      !write(str,*) i
    end function int2str
 
    !> Test if a character string is an integer
@@ -98,38 +92,17 @@ contains
       logical :: l
       character, parameter :: char_minus = '-'
       character(len=10), parameter :: char_digit = '0123456789'
-      integer :: is, id
       integer :: ls
 
       ls = len(str)
       if (ls == 0) then
          l = .false.
       elseif (ls == 1) then
-         l = .false.
-         do id = 1, 10
-            l = l .or. (str(1:1) == char_digit(id:id))
-            if (l) exit
-         end do
+         l = index(char_digit, str(1:1)) > 0
       else
-         ! Test first character
-         l = .false.
-         l = l .or. (str(1:1) == char_minus)
-         if (.not. l) then
-            do id = 1, 10
-               l = l .or. (str(1:1) == char_digit(id:id))
-               if (l) exit
-            end do
-         end if
-         if (.not. l) return
-         ! Test remaining characters
-         do is = 2, ls
-            l = .false.
-            do id = 1, 10
-               l = l .or. (str(is:is) == char_digit(id:id))
-               if (l) exit
-            end do
-            if (.not. l) return
-         end do
+         ! Optional leading minus sign, then digits only
+         l = (str(1:1) == char_minus .or. index(char_digit, str(1:1)) > 0) &
+             .and. verify(str(2:ls), char_digit) == 0
       end if
    end function is_str_int
 
@@ -138,15 +111,8 @@ contains
       character(len=*), intent(in) :: str
       logical :: l
 
-      if (str == 't' .or. str == '.true.' .or. str == 'f' .or. str == '.false.') then
-         l = .true.
-      else
-         l = .false.
-      end if
+      l = str == 't' .or. str == '.true.' .or. str == 'f' .or. str == '.false.'
    end function is_str_log
-
-   ! Check if a character string is a real
-   !function is_str_real(string)
 
    !> Convert logical to character string
    function log2str(l) result(str)
@@ -170,12 +136,8 @@ contains
 
       str2 = str1
       do is = 1, len(str1)
-         do ic = 1, 26
-            if (str1(is:is) == char_upper(ic:ic)) then
-               str2(is:is) = char_lower(ic:ic)
-               exit
-            end if
-         end do
+         ic = index(char_upper, str1(is:is))
+         if (ic > 0) str2(is:is) = char_lower(ic:ic)
       end do
    end function lower
 
@@ -198,9 +160,6 @@ contains
       write (str_temp, "(F20.15)") r
       str = trim(adjustl(str_temp))
    end function fixedreal2str
-
-   ! Convert character string to complex
-   !function str2cmplx(str) result(r)
 
    !> Convert character string to integer
    function str2int(str) result(i)
@@ -228,21 +187,13 @@ contains
          error stop
       end if
 
-      if (str_temp == 't' .or. str_temp == '.true.') then
-         l = .true.
-      else
-         l = .false.
-      end if
+      l = str_temp == 't' .or. str_temp == '.true.'
    end function str2log
-
-   ! Convert character string to real
-   !function str2real(str) result(r)
 
    !> Unique values c in a string array a, index ia is such that c = a(ia) and
    !> index ic is such that a = c(ic)
    subroutine unique_str(a, c, ia, ic)
       character(len=*), dimension(:), intent(in) :: a
-      !character(len=len(a)),dimension(:),allocatable,intent(out) :: c
       character(len=*), dimension(:), allocatable, intent(out) :: c
       integer, dimension(:), allocatable, intent(out) :: ia
       integer, dimension(size(a)), intent(out) :: ic
@@ -285,12 +236,8 @@ contains
 
       str2 = str1
       do is = 1, len(str1)
-         do ic = 1, 26
-            if (str1(is:is) == char_lower(ic:ic)) then
-               str2(is:is) = char_upper(ic:ic)
-               exit
-            end if
-         end do
+         ic = index(char_lower, str1(is:is))
+         if (ic > 0) str2(is:is) = char_upper(ic:ic)
       end do
    end function upper
 end module string_mod
