@@ -162,8 +162,6 @@ contains
 
       call obj%calculate_mulliken_charge_in(ia_rt)
       call obj%calculate_net_charge_in(ia_rt)
-
-      deallocate (ia_rt)
    end subroutine calculate_charge_in
 
    subroutine calculate_mulliken_charge_in(obj, ia)
@@ -221,19 +219,19 @@ contains
                v_sph(1) = obj%a%m(ia(iia), 1)/10
                v_sph(2) = obj%a%m(ia(iia), 2)
                v_sph(3) = obj%a%m(ia(iia), 3)
-               ! obj%q_mul_in(ia(iia),1,1:3) = sph2cart((/obj%a%m(ia(iia),1)/10, &
-               ! obj%a%m(ia(iia),2), obj%a%m(ia(iia),3)/))
                v_cart = sph2cart(v_sph)
                obj%q_mul_in(ia(iia), 1, 1:3) = v_cart(1:3)
             end if
             if (os(2:2) == 'p') then
-               obj%q_mul_in(ia(iia), 2, 1:3) = sph2cart((/obj%a%m(ia(iia), 1)/10, &
-                                                          obj%a%m(ia(iia), 2), obj%a%m(ia(iia), 3)/))
+               v_sph(1) = obj%a%m(ia(iia), 1)/10
+               v_sph(2) = obj%a%m(ia(iia), 2)
+               v_sph(3) = obj%a%m(ia(iia), 3)
+               v_cart = sph2cart(v_sph)
+               obj%q_mul_in(ia(iia), 2, 1:3) = v_cart(1:3)
             end if
             if (os(3:3) == 'd') then
                ! this produce warning in temporary allocated arrays. To avoid, do a local copy
                v_sph(:) = obj%a%m(ia(iia), :)
-               ! obj%q_mul_in(ia(iia),3,1:3) = sph2cart(obj%a%m(ia(iia),:))
                v_cart = sph2cart(v_sph)
                obj%q_mul_in(ia(iia), 3, 1:3) = v_cart(1:3)
             end if
@@ -504,21 +502,18 @@ contains
       class(charge), intent(inout) :: obj
       real(rp), dimension(obj%a%na, 2), intent(in) :: mconfig
       !Local variable
-      integer :: ia, io1, io2, is, l
-      real(rp) :: mz, n
+      integer :: ia, io1, io2, l
+      real(rp) :: mz
       real(rp), dimension(3) :: m_sph, m_cart
       complex(rp), dimension(2, 2) ::rho
       real(rp), dimension(obj%a%na, 3, 0:3) :: q_mul
       complex(rp), dimension(obj%a%na, obj%e%no_max, obj%e%no_max, 4):: rho_net
-      !obj%q_mul_in=0.0_rp
-      !obj%rho_net_in=0.0
       call obj%read_charge_col_to_ncol()
       q_mul = obj%q_mul_in
       rho_net = obj%rho_net_in
 
       do ia = 1, obj%a%na
          do l = 1, 3
-            n = 0.0_rp
             mz = 0.0_rp
             obj%q_mul_in(ia, l, 0) = q_mul(ia, l, 0)
             if (q_mul(ia, l, 3) > 0) then
@@ -541,17 +536,6 @@ contains
                rho(2, 2) = rho_net(ia, io1, io2, 2)
                rho(1, 2) = cmplx(0.0_rp, 0.0_rp, kind=rp)
                rho(2, 1) = cmplx(0.0_rp, 0.0_rp, kind=rp)
-               !      call rho2nm(rho, n, m_cart)
-               !      m_sph=cart2sph(m_cart)
-               !      if(real(rho(1, 1)-rho(2, 2))>0) then
-               !          m_sph(2)=angle(1)
-               !          m_sph(3)=angle(2)
-               !       else
-               !          m_sph(2)=angle(1)+pi
-               !          m_sph(3)=angle(2)+pi
-               !       endif
-               !      m_cart=sph2cart(m_sph)
-               !      call nm2rho(n,m_cart,rho)
                call rotate_rho(rho, mconfig(ia, :))
                obj%rho_net_in(ia, io1, io2, 1) = rho(1, 1)
                obj%rho_net_in(ia, io1, io2, 2) = rho(2, 2)
@@ -575,7 +559,6 @@ contains
       if (allocated(obj%rho_net_out)) deallocate (obj%rho_net_out)
       allocate (obj%rho_net_out(obj%a%na, obj%e%no_max, obj%e%no_max, obj%a%ns))
       if (allocated(obj%om)) deallocate (obj%om)
-      ! if(obj%a%ns==4) allocate(obj%om(obj%a%na,3,3))
       allocate (obj%om(obj%a%na, 3, 3))
 
       obj%q_mul_in = 0.0_rp
@@ -610,13 +593,30 @@ contains
       obj%om = cmplx(0.0_rp, 0.0_rp, kind=rp)
    end subroutine nullify_orbital_moment
 
+   !> Open unit 10 for reading a charge input file
+   subroutine open_charge_input_file(file)
+      character(len=*), intent(in) :: file
+      integer :: iostatus
+      logical :: isopen
+
+      inquire (unit=10, opened=isopen)
+      if (isopen) then
+         write (error_unit, '(a)') 'charge%read_txt() : Unit 10 is already open'
+         error stop
+      else
+         open (unit=10, file=file, action='read', iostat=iostatus, status='old')
+      end if
+      if (iostatus /= 0) then
+         write (error_unit, *) 'charge%read_txt(): file ', file, ' not found'
+         error stop
+      end if
+   end subroutine open_charge_input_file
+
    !> Read object in text format from file (default: 'in_charge.txt')
    subroutine read_txt(obj, file)
       class(charge), intent(inout) :: obj
       character(len=*), intent(in), optional :: file
       character(len=:), allocatable :: file_rt
-      integer :: iostatus
-      logical :: isopen
       ! Namelist variables
       real(rp), dimension(obj%a%na, 3, 0:obj%a%ns - 1) :: q_mul
       complex(rp), dimension(obj%a%na, obj%e%no_max, obj%e%no_max, obj%a%ns) &
@@ -630,17 +630,7 @@ contains
          file_rt = 'in_charge.txt'
       end if
 
-      inquire (unit=10, opened=isopen)
-      if (isopen) then
-         write (error_unit, '(a)') 'charge%read_txt() : Unit 10 is already open'
-         error stop
-      else
-         open (unit=10, file=file_rt, action='read', iostat=iostatus, status='old')
-      end if
-      if (iostatus /= 0) then
-         write (error_unit, *) 'charge%read_txt(): file ', file_rt, ' not found'
-         error stop
-      end if
+      call open_charge_input_file(file_rt)
 
       read (10, nml=charge)
 
@@ -648,15 +638,12 @@ contains
       obj%rho_net_in = rho_net
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Read collinear charge and transform into non-collinear in text format from file (default: 'in_charge.txt')
    subroutine read_charge_col_to_ncol(obj)
       class(charge), intent(inout) :: obj
       character(len=:), allocatable :: file_rt
-      integer :: iostatus
-      logical :: isopen
       integer :: ia, io1, io2, is, l
       real(rp) :: n, mz
       ! Namelist variables
@@ -667,17 +654,7 @@ contains
 
       file_rt = 'out_charge.txt'
 
-      inquire (unit=10, opened=isopen)
-      if (isopen) then
-         write (error_unit, '(a)') 'charge%read_txt() : Unit 10 is already open'
-         error stop
-      else
-         open (unit=10, file=file_rt, action='read', iostat=iostatus, status='old')
-      end if
-      if (iostatus /= 0) then
-         write (error_unit, *) 'charge%read_txt(): file ', file_rt, ' not found'
-         error stop
-      end if
+      call open_charge_input_file(file_rt)
 
       read (10, nml=charge)
 
@@ -722,7 +699,6 @@ contains
       integer, intent(in), optional :: unit
       integer                     :: unit_rt
       character(len=*), intent(in), optional :: intent
-      character(len=:), allocatable         :: intent_rt
       character(len=:), allocatable :: line, header, fmt1, fmt2, fmt3
       integer :: ia
       real(rp) :: n_s, n_p, n_d, n
@@ -730,22 +706,14 @@ contains
       real(rp) :: m_s, m_p, m_d, m
       real(rp), dimension(3) :: m_cart, m_cart_s, m_cart_p, m_cart_d
       real(rp), dimension(3) :: m_sph, m_sph_s, m_sph_p, m_sph_d
-      real(rp), dimension(3) :: m_tot, v_sph
+      real(rp), dimension(3) :: m_tot
       real(rp) :: m_r_tot
-
-      !write(output_unit,*) "====> Entering write_mulliken_charge_analysis"
 
       if (present(unit)) then
          unit_rt = unit
       else
          unit_rt = output_unit
       end if
-      if (present(intent)) then
-         intent_rt = intent
-      else
-         intent_rt = 'out'
-      end if
-
       select case (obj%a%ns)
       case (1, 2)
          line = '|'//repeat('-', 66)//'|'
@@ -839,7 +807,6 @@ contains
                m_p = obj%q_mul_out(ia, 2, 0) - obj%q_mul_out(ia, 2, 1)
                m_d = obj%q_mul_out(ia, 3, 0) - obj%q_mul_out(ia, 3, 1)
                m = m_s + m_p + m_d
-               !          obj%a%m(ia,:)=m  ! update m
                m_tot(1) = m_tot(1) + m
                m_r_tot = m_r_tot + abs(m_s) + abs(m_p) + abs(m_d)
 
@@ -864,18 +831,11 @@ contains
                n = n_s + n_p + n_d
                n_tot = n_tot + n
 
-               !m_cart = sum(obj%q_mul_in(ia,:,1:3),1)
                m_cart_s = obj%q_mul_in(ia, 1, 1:3)
                m_cart_p = obj%q_mul_in(ia, 2, 1:3)
                m_cart_d = obj%q_mul_in(ia, 3, 1:3)
                m_cart = m_cart_s + m_cart_p + m_cart_d
-               !write(output_unit,*) "===>"
-               !write(output_unit,*) "m_cart_s =", m_cart_s
-               !write(output_unit,*) "m_cart_p =", m_cart_p
-               !write(output_unit,*) "m_cart_d =", m_cart_d
-               !write(output_unit,*) "m_cart   =", m_cart
                m_sph = cart2sph(m_cart)
-               !write(output_unit,*) "===>"
                m_sph_s = cart2sph(m_cart_s)
                m_sph_p = cart2sph(m_cart_p)
                m_sph_d = cart2sph(m_cart_d)
@@ -917,7 +877,6 @@ contains
                m_cart_d = obj%q_mul_out(ia, 3, 1:3)
                m_cart = m_cart_s + m_cart_p + m_cart_d
                m_sph = cart2sph(m_cart)
-               !          obj%a%m(ia,:)=m_cart  ! update m
                m_sph_s = cart2sph(m_cart_s)
                m_sph_p = cart2sph(m_cart_p)
                m_sph_d = cart2sph(m_cart_d)
@@ -1001,7 +960,6 @@ contains
          om_cart_d = obj%om(ia, 1:3, 3)
          om_cart = om_cart_s + om_cart_p + om_cart_d
          om_sph = cart2sph(om_cart)
-         !          obj%a%m(ia,:)=m_cart  ! update m
          om_sph_s = cart2sph(om_cart_s)
          om_sph_p = cart2sph(om_cart_p)
          om_sph_d = cart2sph(om_cart_d)
@@ -1040,7 +998,6 @@ contains
    end subroutine write_orbital_moment_analysis
 
    subroutine write_atom_mag_on_the_fly(obj, file, intent)
-      !    class(charge),intent(in) :: obj
       class(charge) :: obj
       integer, parameter                   :: unit_rt = 10
       character(len=*), intent(in), optional :: intent
@@ -1075,8 +1032,6 @@ contains
       file_rt = file
       open (unit=unit_rt, file=file_rt, action='write')
       allocate (m(obj%a%na, 3))
-      m_cart = 0_rp
-      m_sph = 0_rp
       m = 0_rp
       select case (obj%a%ns)
       case (1)
@@ -1252,7 +1207,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -1270,7 +1224,7 @@ contains
       integer, intent(in), optional :: unit
       integer                     :: unit_rt
       ! Local variables
-      integer :: ia, io1, io2, ip, is, l
+      integer :: ip
 
       if (present(file)) then
          file_rt = file
@@ -1303,51 +1257,15 @@ contains
       do ip = 1, size(property_rt)
          select case (lower(trim(property_rt(ip))))
          case ('q_mul_in')
-            do ia = 1, obj%a%na
-               do l = 1, 3
-                  do is = 0, obj%a%ns - 1
-                     write (unit_rt, '(a)') ' q_mul('//int2str(ia)//',' &
-                        //int2str(l)//','//int2str(is)//') = ' &
-                        //real2str(obj%q_mul_in(ia, l, is))
-                  end do
-               end do
-            end do
+            call write_q_mul(obj%q_mul_in)
          case ('q_mul_out')
-            do ia = 1, obj%a%na
-               do l = 1, 3
-                  do is = 0, obj%a%ns - 1
-                     write (unit_rt, '(a)') ' q_mul('//int2str(ia)//',' &
-                        //int2str(l)//','//int2str(is)//') = ' &
-                        //real2str(obj%q_mul_out(ia, l, is))
-                  end do
-               end do
-            end do
+            call write_q_mul(obj%q_mul_out)
          case ('delta_q_mul')
             write (unit_rt, '(a)') ' delta_q_mul = '//real2str(obj%delta_q_mul)
          case ('rho_net_in')
-            do ia = 1, obj%a%na
-               do io1 = 1, obj%e%no_max
-                  do io2 = 1, obj%e%no_max
-                     do is = 1, obj%a%ns
-                        write (unit_rt, '(a)') ' rho_net('//int2str(ia)//',' &
-                           //int2str(io1)//','//int2str(io2)//','//int2str(is) &
-                           //') = '//cmplx2str(obj%rho_net_in(ia, io1, io2, is))
-                     end do
-                  end do
-               end do
-            end do
+            call write_rho_net(obj%rho_net_in)
          case ('rho_net_out')
-            do ia = 1, obj%a%na
-               do io1 = 1, obj%e%no_max
-                  do io2 = 1, obj%e%no_max
-                     do is = 1, obj%a%ns
-                        write (unit_rt, '(a)') ' rho_net('//int2str(ia)//',' &
-                           //int2str(io1)//','//int2str(io2)//','//int2str(is) &
-                           //') = '//cmplx2str(obj%rho_net_out(ia, io1, io2, is))
-                     end do
-                  end do
-               end do
-            end do
+            call write_rho_net(obj%rho_net_out)
          case ('delta_rho_net')
             write (unit_rt, '(a)') ' delta_rho_net = '//real2str(obj%delta_rho_net)
          case ('rho_net_out_diagonal')
@@ -1365,97 +1283,40 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
+   contains
+      subroutine write_q_mul(q)
+         real(rp), dimension(:, :, 0:), intent(in) :: q
+         integer :: ia, l, is
+
+         do ia = 1, obj%a%na
+            do l = 1, 3
+               do is = 0, obj%a%ns - 1
+                  write (unit_rt, '(a)') ' q_mul('//int2str(ia)//',' &
+                     //int2str(l)//','//int2str(is)//') = ' &
+                     //real2str(q(ia, l, is))
+               end do
+            end do
+         end do
+      end subroutine write_q_mul
+
+      subroutine write_rho_net(rho)
+         complex(rp), dimension(:, :, :, :), intent(in) :: rho
+         integer :: ia, io1, io2, is
+
+         do ia = 1, obj%a%na
+            do io1 = 1, obj%e%no_max
+               do io2 = 1, obj%e%no_max
+                  do is = 1, obj%a%ns
+                     write (unit_rt, '(a)') ' rho_net('//int2str(ia)//',' &
+                        //int2str(io1)//','//int2str(io2)//','//int2str(is) &
+                        //') = '//cmplx2str(rho(ia, io1, io2, is))
+                  end do
+               end do
+            end do
+         end do
+      end subroutine write_rho_net
    end subroutine write_txt_formatted
 
-   ! subroutine allocate_orbital_moment(obj)
-   !   class(charge),intent(in) :: obj
-   !   allocate(LMAT(3,9,9))
-   !   LMAT = cmplx(0.0_rp,0.0_rp,kind=rp)
-   !   allocate (orbital_moment_mul(obj%a%na,3,3))
-   !   orbital_moment_mul = cmplx(0.0_rp,0.0_rp,kind=rp)
-   ! end subroutine allocate_orbital_moment
-
-   ! subroutine allocate_orbital_moment(obj)
-   !   class(charge),intent(in) :: obj
-   !   allocate(LMAT(3,9,9))
-   !   LMAT = cmplx(0.0_rp,0.0_rp,kind=rp)
-   !   allocate (orbital_moment_mul(obj%a%na,3,3))
-   !   orbital_moment_mul = cmplx(0.0_rp,0.0_rp,kind=rp)
-   ! end subroutine allocate_orbital_moment
-
-   ! subroutine build_lmat(LMAT)
-   !   ! INPUT
-   !   ! OUTPUT
-   !   complex(rp), dimension(3,9,9), intent(out) :: LMAT
-   !   ! LOCAL
-   !   integer :: ir,ia,ja
-   !
-   !   ir=1  !  Lx
-   !   do ia=1,9
-   !     do ja=1,9
-   !       if(ia==3.and.ja==4) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==4.and.ja==3) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==5.and.ja==7) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==6.and.ja==8) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==6.and.ja==9) then
-   !         LMAT(ir,ia,ja)=-i_unit*sqrt_three
-   !       elseif(ia==7.and.ja==5) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==8.and.ja==6) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==9.and.ja==6) then
-   !         LMAT(ir,ia,ja)=i_unit*sqrt_three
-   !       end if
-   !     end do
-   !   end do
-   !
-   !   ir=2  ! Ly
-   !   do ia=1,9
-   !     do ja=1,9
-   !       if(ia==2.and.ja==4) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==4.and.ja==2) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==5.and.ja==6) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==6.and.ja==5) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==7.and.ja==8) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==7.and.ja==9) then
-   !         LMAT(ir,ia,ja)=i_unit*sqrt_three
-   !       elseif(ia==8.and.ja==7) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==9.and.ja==7) then
-   !         LMAT(ir,ia,ja)=-i_unit*sqrt_three
-   !       end if
-   !     end do
-   !   end do
-   !
-   !   ir=3  ! Lz
-   !   do ia=1,9
-   !     do ja=1,9
-   !       if(ia==2.and.ja==3) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==3.and.ja==2) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==5.and.ja==8) then
-   !         LMAT(ir,ia,ja)=2*i_unit
-   !       elseif(ia==6.and.ja==7) then
-   !         LMAT(ir,ia,ja)=i_unit
-   !       elseif(ia==7.and.ja==6) then
-   !         LMAT(ir,ia,ja)=-i_unit
-   !       elseif(ia==8.and.ja==5) then
-   !         LMAT(ir,ia,ja)=-2*i_unit
-   !       end if
-   !     end do
-   !   end do
-   ! end subroutine build_lmat
 
    subroutine calculate_orbital_moment(obj, ik, nk, iaos2ih, w, f_k, v_k)
       use math_mod, only: L_x, L_y, L_z
@@ -1507,93 +1368,4 @@ contains
       end if
    end subroutine calculate_orbital_moment
 
-   ! subroutine read_input_q_mul
-   !   real(rp)  :: m_sph(3),m_cart(3)
-   !   real(rp)  :: n,m,theta,phi
-   !   integer   :: ia,l,nAt_file,obj%a%ns_file
-   !   character :: cdummy
-   !
-   !   call open_input_file(mulliken_charge_File_in)
-   !
-   !   read(mulliken_charge_File_in%Unit,*) nAt_file,obj%a%ns_file
-   !   if(nAt_file/=obj%a%na) then
-   !     write(*,*) 'Error of nAt in mulliken_charge'
-   !     stop
-   !   end if
-   !   if(obj%a%ns_file/=obj%a%ns) then
-   !     write(*,*) 'Error of obj%a%ns in mulliken_charge'
-   !     stop
-   !   end if
-   !
-   !   if(obj%a%ns==1) then
-   !     do ia=1,obj%a%na
-   !       read(mulliken_charge_File_in%Unit,*)
-   !       do l=1,3
-   !         read(mulliken_charge_File_in%Unit,"(A1,2(1X,D23.16))") cdummy,n,n
-   !         q_mul_in(ia,l,0)=n*2
-   !       end do
-   !     end do
-   !   elseif(obj%a%ns==2) then
-   !     do ia=1,obj%a%na
-   !       read(mulliken_charge_File_in%Unit,*)
-   !       do l=1,3
-   !         read(mulliken_charge_File_in%Unit,"(A1,2(1X,D23.16))") cdummy,n,m
-   !         q_mul_in(ia,l,0)=n
-   !         q_mul_in(ia,l,1)=m
-   !       end do
-   !     end do
-   !   elseif(obj%a%ns==4) then
-   !     do ia=1,obj%a%na
-   !       read(mulliken_charge_File_in%Unit,*)
-   !       do l=1,3
-   !         read(mulliken_charge_File_in%Unit, *) cdummy,n,m,theta,phi
-   !         m_sph(1)=m
-   !         m_sph(2)=theta*deg2rad
-   !         m_sph(3)=phi*deg2rad
-   !         m_cart=sph2cart(m_sph)
-   !         q_mul_in(ia,l,0)=n
-   !         q_mul_in(ia,l,1:)=m_cart(:)
-   !       end do
-   !     end do
-   !   end if !end if obj%a%ns
-   ! end subroutine
-
-   ! subroutine read_input_rho_net
-   !   integer   :: ia,ie,io1,io2,ispin,nAt_file,obj%a%ns_file
-   !   real(rp)  :: rho_real,rho_imag
-   !   integer   :: idummy
-   !   character :: cdummy
-   !   character(*), parameter :: fmt1 = '(I3,1X,I3)'
-   !   character(*), parameter :: fmt2 = '(3X,ES23.16,1X,ES23.16,1X,A)'
-   !   !character(*), parameter :: fmt1 = '(I3,1X,I3)'
-   !   !character(*), parameter :: fmt2 = '(3X,F19.16,1X,F19.16,1X,A)'
-   !
-   !   call open_input_file(net_charge_File_in)
-   !
-   !   read(net_charge_File_in%Unit,*) nAt_file,obj%a%ns_file
-   !   if(nAt_file/=obj%a%na) then
-   !     write(*,*) 'Error of nAt in rho_net'
-   !     stop
-   !   end if
-   !   if(obj%a%ns_file/=obj%a%ns) then
-   !     write(*,*) 'Error of obj%a%ns in rho_net'
-   !     stop
-   !   end if
-   !
-   !   do ia=1,obj%a%na
-   !     read(net_charge_File_in%Unit,*)
-   !     ie = obj%a%ia2ie(ia)
-   !     do io1=1,obj%e%no(ie)
-   !       do io2=1,obj%e%no(ie)
-   !         read(net_charge_File_in%Unit,fmt1,advance='no') idummy, idummy
-   !         do ispin = 1,obj%a%ns
-   !           read(net_charge_File_in%Unit,fmt2,advance='no') rho_real,rho_imag,&
-   !            cdummy
-   !           rho_net_in(ia,io1,io2,ispin)=cmplx(rho_real,rho_imag,kind=rp)
-   !         end do
-   !         read(net_charge_File_in%Unit,*)
-   !       end do
-   !     end do
-   !   end do
-   ! end subroutine read_input_rho_net
 end module charge_mod
