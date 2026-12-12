@@ -35,11 +35,11 @@
 !  mixing.f90
 !  TBKOSTER
 module mixing_mod
-   use, intrinsic :: iso_fortran_env, only: error_unit, output_unit
+   use, intrinsic :: iso_fortran_env, only: error_unit
    use atom_mod
    use charge_mod
    use element_mod
-   use math_mod, only: i_unit, inverse, is_hermitian_r4, nm2rho, rho2nm
+   use math_mod, only: i_unit, is_hermitian_r4, nm2rho, rho2nm
    use precision_mod, only: rp
    use string_mod, only: sl, int2str, lower, real2str, TBKOSTER_flush
    implicit none
@@ -180,9 +180,47 @@ contains
       alpha = 0.3_rp
       n_init = 1
       n_hist = 50
-      !if(n_init==n_hist) type='linear'
       broyden_diagonal = .false.
    end subroutine initialize_mixing
+
+   !> RMS difference between the old and new mixing vectors
+   function vector_rms(obj) result(rms)
+      class(mixing), intent(in) :: obj
+      real(rp) :: rms
+
+      rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+   end function vector_rms
+
+   !> Pack the Mulliken charges into the mixing vector
+   subroutine pack_q_mul(obj)
+      class(mixing), intent(inout) :: obj
+      integer :: ia, il, is1, nn
+
+      do ia = 1, obj%a%na
+         do il = 1, 3
+            do is1 = 1, obj%a%ns
+               nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
+               obj%vector(nn, 1) = obj%q%q_mul_in(ia, il, is1 - 1)
+               obj%vector(nn, 2) = obj%q%q_mul_out(ia, il, is1 - 1)
+            end do
+         end do
+      end do
+   end subroutine pack_q_mul
+
+   !> Unpack the mixed Mulliken charges from the mixing vector
+   subroutine unpack_q_mul(obj)
+      class(mixing), intent(inout) :: obj
+      integer :: ia, il, is1, nn
+
+      do ia = 1, obj%a%na
+         do il = 1, 3
+            do is1 = 1, obj%a%ns
+               nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
+               obj%q%q_mul_out(ia, il, is1 - 1) = obj%vector(nn, 2)
+            end do
+         end do
+      end do
+   end subroutine unpack_q_mul
 
    subroutine mix(obj, iter)
       ! INPUT
@@ -206,17 +244,7 @@ contains
 
             if (obj%broyden_diagonal) then
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%vector(nn, 1) = obj%q%q_mul_in(ia, il, is1 - 1)
-                        obj%vector(nn, 2) = obj%q%q_mul_out(ia, il, is1 - 1)
-                     end do
-                  end do
-               end do
-
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               call pack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -229,18 +257,11 @@ contains
                   end do
                end do
 
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               rms = vector_rms(obj)
 
                call obj%mix_broyden(iter, rms)
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%q%q_mul_out(ia, il, is1 - 1) = obj%vector(nn, 2)
-                     end do
-                  end do
-               end do
+               call unpack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -268,17 +289,7 @@ contains
 
             else !if(.not. obj%broyden_diagonal) then
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%vector(nn, 1) = obj%q%q_mul_in(ia, il, is1 - 1)
-                        obj%vector(nn, 2) = obj%q%q_mul_out(ia, il, is1 - 1)
-                     end do
-                  end do
-               end do
-
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               call pack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -294,18 +305,11 @@ contains
                   end do
                end do
 
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               rms = vector_rms(obj)
 
                call obj%mix_broyden(iter, rms)
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%q%q_mul_out(ia, il, is1 - 1) = obj%vector(nn, 2)
-                     end do
-                  end do
-               end do
+               call unpack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -343,17 +347,7 @@ contains
 
             if (obj%broyden_diagonal) then
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%vector(nn, 1) = obj%q%q_mul_in(ia, il, is1 - 1)
-                        obj%vector(nn, 2) = obj%q%q_mul_out(ia, il, is1 - 1)
-                     end do   !end is1
-                  end do   !end il
-               end do   !end ia
-
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               call pack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -389,18 +383,11 @@ contains
                   end do !end io1
                end do !end ia
 
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               rms = vector_rms(obj)
 
                call obj%mix_broyden(iter, rms)
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%q%q_mul_out(ia, il, is1 - 1) = obj%vector(nn, 2)
-                     end do !end il
-                  end do !end is1
-               end do !end ia
+               call unpack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -449,17 +436,7 @@ contains
 
             else !if(.not. obj%broyden_diagonal) then
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%vector(nn, 1) = obj%q%q_mul_in(ia, il, is1 - 1)
-                        obj%vector(nn, 2) = obj%q%q_mul_out(ia, il, is1 - 1)
-                     end do !end is1
-                  end do !end il
-               end do !end ia
-
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               call pack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -530,18 +507,11 @@ contains
                   end do !end io2
                end do !end ia
 
-               rms = sqrt(sum((obj%vector(:, 1) - obj%vector(:, 2))**2))
+               rms = vector_rms(obj)
 
                call obj%mix_broyden(iter, rms)
 
-               do ia = 1, obj%a%na
-                  do il = 1, 3
-                     do is1 = 1, obj%a%ns
-                        nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
-                        obj%q%q_mul_out(ia, il, is1 - 1) = obj%vector(nn, 2)
-                     end do !end is1
-                  end do !end il
-               end do !end ia
+               call unpack_q_mul(obj)
 
                do ia = 1, obj%a%na
                   do io1 = 1, obj%e%no_max
@@ -749,7 +719,6 @@ contains
             !     Re-load so that the ordering is in increasing iteration count
             !=======================================================================
             do j = 1, obj%n_hist - 1
-               !          write(output_unit,'('' IN BROY_SAV: j,j+1 '',2is2)') j,j+1
                do i = 1, obj%vlen
                   obj%u(i, j) = obj%u(i, j + 1)
                end do
@@ -823,8 +792,6 @@ contains
          end do
          call dgetrf(nn, nn, b, obj%n_hist, ipiv, info)
          call dgetri(nn, b, obj%n_hist, ipiv, d, nn, info)
-         !b = inverse(b)
-         !  write(output_unit,*) ' optimum lwork', d(1,1)
          !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< uses lapack
          !---- mix vectors:
 
@@ -892,7 +859,6 @@ contains
       call obj%initialize_broyden()
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
@@ -936,7 +902,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -1006,6 +971,5 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module mixing_mod
