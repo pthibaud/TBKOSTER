@@ -149,7 +149,7 @@ contains
                      do kmat = 1, nh
                         kmat2 = isl + (kmat - 1)*obj%a_tb%ns
                         nn = ik + (kmat2 - 1)*(obj%scf%k%nx)
-                        temp = (obj%a_tb%g_s)*w*f_k(nn)*v_k(1, imat, kmat)*conjg(v_k(1, jmat, kmat))
+                        temp = obj%a_tb%g_s*w*f_k(nn)*v_k(1, imat, kmat)*conjg(v_k(1, jmat, kmat))
                         rhodens(1, imat, jmat) = rhodens(1, imat, jmat) + temp
                         rhodens(2, imat, jmat) = rhodens(2, imat, jmat) + en_k(nn)*temp
                      end do
@@ -171,7 +171,7 @@ contains
 
                            do kmat = 1, nh
                               nn = ik + (kmat - 1)*(obj%scf%k%nx)
-                              temp = (obj%a_tb%g_s)*w*f_k(nn)*v_k(1, imat_spin, kmat)*conjg(v_k(1, jmat_spin, kmat))
+                              temp = obj%a_tb%g_s*w*f_k(nn)*v_k(1, imat_spin, kmat)*conjg(v_k(1, jmat_spin, kmat))
                               rhodens(1, imat_spin, jmat_spin) = rhodens(1, imat_spin, jmat_spin) + temp
                               rhodens(2, imat_spin, jmat_spin) = rhodens(2, imat_spin, jmat_spin) + en_k(nn)*temp
                            end do
@@ -220,16 +220,7 @@ contains
       complex(rp), dimension(obj%a_tb%na, 3, obj%a_tb%ns) :: delta_v_ov
 
       integer :: ia1, ia2, io, ie1, ie2, ix, nn, ia2prev, ispin ! various indices
-      integer :: nk ! the total number of k-points
       integer, dimension(obj%e_tb%no_max) :: imat, jmat, imat_spin, jmat_spin ! Matrix index
-
-      d_B = 0.0_rp; d_S = 0.0_rp
-      d_B_k = cmplx(0.0_rp, 0.0_rp, kind=rp); d_S_k = cmplx(0.0_rp, 0.0_rp, kind=rp)
-
-      d_en_intra = 0.0_rp; ff = 0.0_rp
-      c_k = cmplx(0.0_rp, 0.0_rp, kind=rp)
-      rhodens = cmplx(0.0_rp, 0.0_rp, kind=rp)
-      imat = 0.0_rp; jmat = 0.0_rp
 
       d_B = obj%a_tb%build_d_b_r() ! calculate the derivative of the hopping matrix
       d_S = obj%a_tb%build_d_s_r() ! calculate the derivative of the overlap matrix
@@ -239,7 +230,6 @@ contains
       ! the projection of d_B and d_S into the k-space
 
       rhodens = obj%build_forces_rho_per_point(ik, isl) ! calculating both \rho and \rho^{\epsilon}
-      nk = (obj%scf%k%nx)*(obj%scf%h%nh)*(obj%a_tb%nsl) ! compute the dimension from the content of known objects
 
       ! putting together the d_B and its diagonal terms
       do ix = 1, 3
@@ -297,7 +287,6 @@ contains
                obj%f_at(ia1, ix) = obj%f_at(ia1, ix) - ff
             end do ! end of ia1 loop
          end do ! end of ix loop
-         !  call obj%print_forces(6)
 
          do ix = 1, 3
             do ia1 = 1, obj%a_tb%na
@@ -460,12 +449,9 @@ contains
       computed = .false.
       read (10, nml=forces)
 
-      !call check_computed(computed)
-
       obj%computed = computed
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
