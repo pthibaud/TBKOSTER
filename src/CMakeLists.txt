@@ -137,6 +137,7 @@ endif()
 if(ENABLE_FORTRAN_STDLIB)
   set(fortran_stdlib_LIBRARIES "fortran_stdlib::fortran_stdlib")
   set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -DFORTRAN_STDLIB_FOUND")
+  target_link_libraries(${PROJECT_NAME} PUBLIC ${fortran_stdlib_LIBRARIES})
 endif(ENABLE_FORTRAN_STDLIB)
 
 if(ENABLE_OPENMP)
