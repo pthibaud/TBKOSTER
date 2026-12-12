@@ -88,3 +88,7 @@ python/.python-version
 python/uv.lock
 python/README.md
 python/pyproject.toml
+
+# AI stuff
+.opencode/
+graphify-out/
