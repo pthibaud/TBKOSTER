@@ -46,7 +46,6 @@ module calculation_mod
    use forces_mod
    use hamiltonian_tb_mod
    use lattice_mod
-   !use magnetic_molecular_dynamics_mod
    use mesh_mod
    use mixing_mod
    use molecular_dynamics_mod
@@ -112,7 +111,6 @@ module calculation_mod
       procedure :: pre_process_txt2xyz
       procedure :: process
       procedure :: process_md
-      !procedure :: process_mmd
       procedure :: process_scf
       procedure :: process_sd
       procedure :: read_txt
@@ -223,7 +221,7 @@ contains
 
       character(len=:), allocatable :: dir
       character(len=*), parameter :: master_file = 'in_master.txt'
-      logical :: file_existence, file_existence2
+      logical :: file_existence
       character(len=4) :: old_mesh_type
       integer :: unit
       logical :: isopen
@@ -274,8 +272,6 @@ contains
          band_obj = band_structure(energy_obj)
          call band_obj%read_txt(file=dir//'/in_band.txt')
       end if
-      !scf_obj = self_consistent_field(en=energy_obj)
-      ! scf_obj = self_consistent_field(dos=dos_obj)
       scf_obj = self_consistent_field(band=band_obj)
       call scf_obj%initialize('nscf')
       ! Write mesh in list format
@@ -289,7 +285,6 @@ contains
       call hamiltonian_tb_obj%write_txt_formatted(file=dir//'/out_hamiltonian_tb.txt', &
                                                   property=[character(len=sl) :: 'nh', 'ns'])
 
-      !unit = output_unit
       ! Open log
       unit = 11
       inquire (unit=unit, opened=isopen)
@@ -355,8 +350,6 @@ contains
          lattice_k = lattice_r%construct_reciprocal()
          atom_tb_obj = atom_tb(element_tb_obj, lattice_r, lattice_k)
          call atom_tb_obj%read_txt(file=master_file)
-         !mesh_k = mesh(lattice_k)
-         !call mesh_k%read_txt(file=master_file)
       else
          call units_obj%read_txt()
          element_tb_obj = element_tb(units_obj)
@@ -366,7 +359,6 @@ contains
          lattice_k = lattice_r%construct_reciprocal()
          atom_tb_obj = atom_tb(element_tb_obj, lattice_r, lattice_k)
          call atom_tb_obj%read_txt()
-         !mesh_k = mesh(lattice_k)
          !call mesh_k%read_txt()
       end if
       mesh_k = mesh(lattice_k)
@@ -391,7 +383,6 @@ contains
       scf_obj = self_consistent_field(dos=dos_obj)
       call scf_obj%initialize('nscf')
 
-      !unit = output_unit
       ! Open log
       unit = 11
       open (unit=unit, file=dir//'/out_log.txt', action='write')
@@ -428,9 +419,6 @@ contains
                                                     'dos_d', 'dos_dxy', 'dos_dyz', 'dos_dzx', 'dos_dx2y2', 'dos_dz2r2'])
       end if
 
-      !    Plot density of states
-      !    call execute_command_line('python ' // trim(obj%TBKOSTER_dir) &
-      !     // '/../python/plot_dos.py')
 
       call execute_command_line(trim(obj%TBKOSTER_dir)//'/pdos.x ')
    end subroutine post_process_dos
@@ -450,8 +438,7 @@ contains
       character(len=:), allocatable :: dir
       character(len=*), parameter :: master_file = 'in_master.txt'
       logical :: file_existence
-      integer :: unit, iangle, iconfig
-      integer :: ia, l
+      integer :: unit, iconfig
       real(rp), dimension(:, :), allocatable :: mconfig
 
       dir = trim(obj%post_processing_dir)
@@ -467,8 +454,6 @@ contains
          lattice_k = lattice_r%construct_reciprocal()
          atom_tb_obj = atom_tb(element_tb_obj, lattice_r, lattice_k)
          call atom_tb_obj%read_txt(file=master_file)
-         !mesh_k = mesh(lattice_k)
-         !call mesh_k%read_txt(file=master_file)
       else
          call units_obj%read_txt()
          element_tb_obj = element_tb(units_obj)
@@ -478,7 +463,6 @@ contains
          lattice_k = lattice_r%construct_reciprocal()
          atom_tb_obj = atom_tb(element_tb_obj, lattice_r, lattice_k)
          call atom_tb_obj%read_txt()
-         !mesh_k = mesh(lattice_k)
          !call mesh_k%read_txt()
       end if
       mesh_k = mesh(lattice_k)
@@ -488,7 +472,6 @@ contains
       allocate (mconfig(charge_obj%a%na, 2))
       call atom_tb_obj%calculate_spin()
       call charge_obj%initialize()
-      !  call charge_obj%read_charge_col_to_ncol()
       if (file_existence) then
          hamiltonian_tb_obj = hamiltonian_tb(atom_tb_obj, charge_obj, mesh_k)
          call hamiltonian_tb_obj%read_txt(file=master_file)
@@ -510,7 +493,6 @@ contains
 !$OMP PARALLEL PRIVATE(iconfig)
 #endif
       do iconfig = 1, mft_obj%nconfig
-         !unit = output_unit
          ! Open log
          unit = 11
          open (unit=unit, file=dir//'/out_log.txt', action='write')
@@ -518,7 +500,6 @@ contains
          call units_obj%write_txt_formatted(unit=unit)
          call element_tb_obj%write_txt_formatted(unit=unit)
          call lattice_r%write_txt_formatted(unit=unit)
-         !call atom_tb_obj%write_txt_formatted(unit=unit)
          call atom_tb_obj%write_txt_formatted(unit=unit, property=[character(len=sl) :: 'ns', 'na', 'ia2ie', 'r'])
          call mesh_k%write_txt_formatted(unit=unit)
          call hamiltonian_tb_obj%write_txt_formatted(unit=unit)
@@ -538,7 +519,6 @@ contains
          call hamiltonian_tb_obj%calculate_s_r()
          call scf_obj%run(unit, obj%post_processing)
          ! Close log
-         !close(unit)
 
          ! Write magnetic anisotropy
 
@@ -619,7 +599,6 @@ contains
 
       call forces_obj%read_txt(file=master_file)
 
-      !unit = output_unit
       ! Open log
       unit = 11
       inquire (unit=unit, opened=isopen)
@@ -760,7 +739,6 @@ contains
       case ('md')
          call obj%process_md()
       case ('mmd')
-         !call obj%process_mmd()
       case ('scf')
          call obj%process_scf()
       case ('sd')
@@ -853,7 +831,6 @@ contains
          call md_obj%read_txt()
       end if
 
-      !unit = output_unit
       ! Open log
       unit = 11
       inquire (unit=unit, opened=isopen)
@@ -943,8 +920,6 @@ contains
          call charge_obj%calculate_charge_in()
       end if
 
-      ! Write units
-      ! call units_obj%write_txt_formatted()
       ! Write mesh in list format
       old_mesh_type = mesh_k%type
       mesh_k%type = 'list'
@@ -952,11 +927,7 @@ contains
       call mesh_k%write_txt_formatted()
       call mesh_k%cart2dir()
       mesh_k%type = old_mesh_type
-      ! Write out_hamiltonian_tb.txt
-      ! call hamiltonian_tb_obj%write_txt_formatted(property= &
-      ! [character(len=sl) :: 'nh','ns'])
 
-      !unit = output_unit
       ! Open log
       unit = 11
       inquire (unit=unit, opened=isopen)
@@ -1089,7 +1060,6 @@ contains
       call mesh_k%cart2dir()
       mesh_k%type = old_mesh_type
 
-      !unit = output_unit
       ! Open log
       unit = 11
       inquire (unit=unit, opened=isopen)
@@ -1197,7 +1167,6 @@ contains
       obj%post_processing_dir = post_processing_dir
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
@@ -1241,13 +1210,8 @@ contains
 
       write (unit_rt, nml=calculation)
 
-      if (.not. present(unit)) then
-         call TBKOSTER_flush(unit_rt)
-         close (unit_rt)
-      else
-         call TBKOSTER_flush(unit)
-      end if
-      !deallocate(file_rt)
+      call TBKOSTER_flush(unit_rt)
+      if (.not. present(unit)) close (unit_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -1321,13 +1285,8 @@ contains
          write (unit_rt, '(a)') ' /'
       end if
 
-      if (.not. present(unit)) then
-         call TBKOSTER_flush(unit_rt)
-         close (unit_rt)
-      else
-         call TBKOSTER_flush(unit)
-      end if
+      call TBKOSTER_flush(unit_rt)
+      if (.not. present(unit)) close (unit_rt)
 
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module calculation_mod
