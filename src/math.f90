@@ -40,6 +40,7 @@ module math_mod
 #endif
   use precision_mod, only: rp
   implicit none
+  private :: warn_if_non_hermitian
 
   !> type for sorting routine
   type, public :: group
@@ -220,14 +221,16 @@ contains
         do io2=1,size(m,3)
           do is1=1,2
             do is2=1,2
-              l = l .and. abs(m(ia,io1,io2,iss2is(is1,is2)) &
-               -conjg(m(ia,io2,io1,iss2is(is2,is1))))<epsilon
-              if(.not. l) return
-            end do !end is1
-          end do !end is2
-        end do !end io1
-      end do !end io2
-    end do !end ia
+              if(.not. (abs(m(ia,io1,io2,iss2is(is1,is2)) &
+               -conjg(m(ia,io2,io1,iss2is(is2,is1))))<epsilon)) then
+                l = .false.
+                return
+              end if
+            end do
+          end do
+        end do
+      end do
+    end do
   end function is_hermitian_r4
 
   !> Vector cross product
@@ -244,23 +247,15 @@ contains
   function normalize(v1) result(v2)
     real(rp), dimension(3), intent(in) :: v1
     real(rp), dimension(3) :: v2
-    real(rp) :: norm
-    norm=norm2(v1)
-    v2(:) = v1(:)/norm
+    v2 = v1/norm2(v1)
   end function normalize
 
   !> Matrix determinant
   function determinant(m) result(d)
     real(rp),dimension(3,3),intent(in) :: m
     real(rp) :: d
-    real(rp), dimension(3) :: v1,v2,v3
 
-    v1(:) = m(1,:)
-    v2(:) = m(2,:)
-    v3(:) = m(3,:)
-
-    d = dot_product(v1,cross_product(v2,v3))
-
+    d = dot_product(m(1,:),cross_product(m(2,:),m(3,:)))
   end function determinant
 
   !> Matrix inverse
@@ -269,23 +264,20 @@ contains
     real(rp),dimension(size(m1,1),size(m1,2)) :: m2
     integer,dimension(min(size(m1,1),size(m1,2))) :: ipiv
 #if !defined(LAPACK95_FOUND)
-    integer :: m
-    integer :: lda
+    integer :: n, lda, lwork, info
     real(rp),dimension(max(1,size(m1,1))) :: work
-    integer :: lwork
-    integer :: info
 #endif
 #if defined(LAPACK95_FOUND)
     m2 = m1
     call getrf(m2,ipiv)
     call getri(m2,ipiv)
 #else
-    m = size(m1,1)
-    lda = max(1,m)
-    lwork = max(1,m)
+    n = size(m1,1)
+    lda = max(1,n)
+    lwork = max(1,n)
     m2 = m1
-    call dgetrf(m,m,m2,lda,ipiv,info)
-    call dgetri(m,m2,lda,ipiv,work,lwork,info)
+    call dgetrf(n,n,m2,lda,ipiv,info)
+    call dgetri(n,m2,lda,ipiv,work,lwork,info)
 #endif
   end function inverse
 
@@ -297,21 +289,19 @@ contains
 
     det = determinant(m1)
     if (abs(det) >= epsilon) then
-
-    m2(1,1) =  (m1(2,2) * m1(3,3) - m1(2,3) * m1(3,2)) / det;
-    m2(1,2) = -(m1(1,2) * m1(3,3) - m1(1,3) * m1(3,2)) / det;
-    m2(1,3) =  (m1(1,2) * m1(2,3) - m1(1,3) * m1(2,2)) / det;
-    m2(2,1) = -(m1(2,1) * m1(3,3) - m1(2,3) * m1(3,1)) / det;
-    m2(2,2) =  (m1(1,1) * m1(3,3) - m1(1,3) * m1(3,1)) / det;
-    m2(2,3) = -(m1(1,1) * m1(2,3) - m1(1,3) * m1(2,1)) / det;
-    m2(3,1) =  (m1(2,1) * m1(3,2) - m1(2,2) * m1(3,1)) / det;
-    m2(3,2) = -(m1(1,1) * m1(3,2) - m1(1,2) * m1(3,1)) / det;
-    m2(3,3) =  (m1(1,1) * m1(2,2) - m1(1,2) * m1(2,1)) / det;
+      m2(1,1) =  (m1(2,2) * m1(3,3) - m1(2,3) * m1(3,2)) / det
+      m2(1,2) = -(m1(1,2) * m1(3,3) - m1(1,3) * m1(3,2)) / det
+      m2(1,3) =  (m1(1,2) * m1(2,3) - m1(1,3) * m1(2,2)) / det
+      m2(2,1) = -(m1(2,1) * m1(3,3) - m1(2,3) * m1(3,1)) / det
+      m2(2,2) =  (m1(1,1) * m1(3,3) - m1(1,3) * m1(3,1)) / det
+      m2(2,3) = -(m1(1,1) * m1(2,3) - m1(1,3) * m1(2,1)) / det
+      m2(3,1) =  (m1(2,1) * m1(3,2) - m1(2,2) * m1(3,1)) / det
+      m2(3,2) = -(m1(1,1) * m1(3,2) - m1(1,2) * m1(3,1)) / det
+      m2(3,3) =  (m1(1,1) * m1(2,2) - m1(1,2) * m1(2,1)) / det
     else
       write(*,*) 'math%inverse_3x3(): Warning - determinant is nearly zero'
       stop
     end if
-     
   end function inverse_3x3
 
   !> Unique values c in an integer array a, index ia is such that c = a(ia) and
@@ -349,10 +339,6 @@ contains
     end do
   end subroutine unique_int
 
-  ! Unique values c in a real array a down to precision epsilon, index ia is
-  ! such that c = a(ia) andindex ic is such that a = c(ic)
-  !subroutine unique_real(a,c,ia,ic)
-
   !> Returns a spherical vector \f$ v_{\mathrm{sph}} = (v_r,v_{\theta},v_{\phi})
   !> \f$ from a cartesian vector \f$ v_{\mathrm{cart}} = (v_x,v_y,v_z) \f$ where
   !> \f$ 0 \leq v_{\theta} \leq \pi \f$ and
@@ -360,6 +346,7 @@ contains
   function cart2sph(v_cart) result(v_sph)
     real(rp),dimension(3),intent(in) :: v_cart
     real(rp),dimension(3) :: v_sph
+    real(rp) :: v_rho
 
     v_sph(1)=norm2(v_cart)
 
@@ -369,14 +356,15 @@ contains
       v_sph(2)=acos(v_cart(3)/v_sph(1))
     end if
 
-    if(sqrt(v_cart(1)*v_cart(1)+v_cart(2)*v_cart(2))<epsilon) then
+    v_rho = sqrt(v_cart(1)*v_cart(1)+v_cart(2)*v_cart(2))
+    if(v_rho<epsilon) then
       v_sph(3)=0.0_rp
     else
       if(abs(v_cart(2))>epsilon) then
         if(v_cart(2)>0.0_rp) then
-          v_sph(3)= acos(v_cart(1)/sqrt(v_cart(1)*v_cart(1)+v_cart(2)*v_cart(2)))
+          v_sph(3)= acos(v_cart(1)/v_rho)
         else
-          v_sph(3)=-acos(v_cart(1)/sqrt(v_cart(1)*v_cart(1)+v_cart(2)*v_cart(2)))
+          v_sph(3)=-acos(v_cart(1)/v_rho)
         end if
       elseif(abs(v_cart(2))<epsilon) then
         if(v_cart(1)>0.0_rp) then
@@ -386,8 +374,6 @@ contains
         end if
       end if
     end if
-   ! write(output_unit,*) "v_cart=",v_cart(:)
-   ! write(output_unit,*) "v_sph=",v_sph(:)
   end function cart2sph
 
   !> Returns a cartesian vector \f$ v_{\mathrm{cart}} = (v_x,v_y,v_z) \f$ from a
@@ -429,19 +415,11 @@ contains
     complex(rp),dimension(2,2),intent(in) :: rho
     real(rp),intent(out) :: n
     real(rp),dimension(3),intent(out) :: m_cart
-    integer :: ispin,jspin
 
-    do ispin=1,2
-      do jspin=1,2
-        if((abs(rho(ispin,jspin)-conjg(rho(jspin,ispin))))>epsilon) then
-          write(*,*) 'math%rho2nm(): Warning - non Hermitian density'
-        end if
-      end do
-    end do
+    call warn_if_non_hermitian(rho)
 
     n = real(rho(1,1)+rho(2,2))
     m_cart(1) = real(rho(1,2)+rho(2,1))
-    !m_cart(2) = i_unit*(rho(1,2)-rho(2,1))
     m_cart(2) = aimag(rho(2,1)-rho(1,2))
     m_cart(3) = real(rho(1,1)-rho(2,2))
   end subroutine rho2nm
@@ -449,12 +427,20 @@ contains
   subroutine rotate_rho(rho,angle)
     complex(rp),dimension(2,2),intent(inout) :: rho
     real(rp),dimension(2), intent(in) :: angle
-    ! local variable
-    real(rp) :: theta, phi
     complex(rp),dimension(2,2) :: U,mat
-    integer :: ispin,jspin
 
     U=Uspin_rotate(angle)
+
+    call warn_if_non_hermitian(rho)
+
+    mat=matmul(rho,conjg(transpose(U)))
+    rho=matmul(U,mat)
+  end subroutine rotate_rho
+
+  !> Warn when a 2x2 density matrix is not Hermitian
+  subroutine warn_if_non_hermitian(rho)
+    complex(rp),dimension(2,2),intent(in) :: rho
+    integer :: ispin,jspin
 
     do ispin=1,2
       do jspin=1,2
@@ -463,10 +449,7 @@ contains
         end if
       end do
     end do
-
-    mat=matmul(rho,conjg(transpose(U)))
-    rho=matmul(U,mat)
-  end subroutine rotate_rho
+  end subroutine warn_if_non_hermitian
 
   !> Compute Fermi(E,beta) occupation function 
   function fermi_function(E,beta) result(f)
@@ -495,9 +478,7 @@ contains
 
     x=beta*E
 
-    if(x<-maxarg) then
-      f=0.0_rp
-    elseif(x>maxarg) then
+    if(abs(x)>maxarg) then
       f=0.0_rp
     else
       f=-beta*exp(x)/(1.0_rp+exp(x))**2
@@ -513,11 +494,9 @@ contains
     integer,dimension(0:n),intent(out) :: indx
     ! LOCAL
     integer,parameter :: m=7, nstack=50
-    integer,dimension(:),allocatable :: istack
+    integer,dimension(nstack) :: istack
     integer :: i,indxt,ir,itemp,j,jstack,k,l
     real(rp) :: a
-    if(.not. allocated(istack)) allocate(istack(nstack))
-    !indx = (/(j, j=0,n)/)
     forall(j=0:n) indx(j)=j
     jstack=0
     l=1
@@ -592,7 +571,6 @@ contains
         end if
       end if
     end do
-    if(allocated(istack)) deallocate(istack)
   end subroutine indexx
 
   !> fill an array arr and sort it to get the indx of sorted values
@@ -611,7 +589,7 @@ contains
     type(group), dimension(nA) :: B
     integer :: i,marker
 
-    forall(i=1:nA) B(i)=A(i)
+    B = A
 
     if (nA > 1) then
       call random_number(random)
