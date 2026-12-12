@@ -36,7 +36,9 @@
 !  TBKOSTER
 module string_mod
    use iso_fortran_env, only: error_unit
-   use precision_mod, only: il, ip, rl, rp
+   use stdlib_ascii, only: TAB, to_lower, to_upper
+   use stdlib_strings, only: replace_all, to_string
+   use precision_mod, only: ip, rl, rp
    implicit none
 
    !> Working length of character string variables (arbitrary)
@@ -48,17 +50,8 @@ contains
    function clean_str(str)
       character(len=*) :: str
       character(len=len(str)) :: clean_str
-      integer :: i
 
-      do i = 1, len(str)
-         if (ichar(str(i:i)) == 9) then
-            clean_str(i:i) = ' '
-         else
-            clean_str(i:i) = str(i:i)
-         end if
-      end do
-
-      clean_str = adjustl(clean_str)
+      clean_str = adjustl(replace_all(str, TAB, ' '))
    end function clean_str
 
    function cmplx2str(c) result(str)
@@ -79,11 +72,9 @@ contains
    !> Convert integer to character string
    function int2str(i) result(str)
       integer(ip), intent(in) :: i
-      character(len=il) :: str_temp
       character(len=:), allocatable :: str
 
-      write (str_temp, *) i
-      str = trim(adjustl(str_temp))
+      str = to_string(i)
    end function int2str
 
    !> Test if a character string is an integer
@@ -130,15 +121,8 @@ contains
    function lower(str1) result(str2)
       character(len=*), intent(in) :: str1
       character(len=len(str1))    :: str2
-      character(len=26), parameter :: char_lower = 'abcdefghijklmnopqrstuvwxyz'
-      character(len=26), parameter :: char_upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-      integer :: is, ic
 
-      str2 = str1
-      do is = 1, len(str1)
-         ic = index(char_upper, str1(is:is))
-         if (ic > 0) str2(is:is) = char_lower(ic:ic)
-      end do
+      str2 = to_lower(str1)
    end function lower
 
    ! Convert real to character string
@@ -230,14 +214,7 @@ contains
    function upper(str1) result(str2)
       character(len=*), intent(in) :: str1
       character(len=len(str1))    :: str2
-      character(len=26), parameter :: char_lower = 'abcdefghijklmnopqrstuvwxyz'
-      character(len=26), parameter :: char_upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-      integer :: is, ic
 
-      str2 = str1
-      do is = 1, len(str1)
-         ic = index(char_lower, str1(is:is))
-         if (ic > 0) str2(is:is) = char_upper(ic:ic)
-      end do
+      str2 = to_upper(str1)
    end function upper
 end module string_mod
