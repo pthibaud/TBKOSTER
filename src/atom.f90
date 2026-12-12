@@ -69,7 +69,6 @@ module atom_mod
       !>  'unpolarized' : spin-unpolarized (default)
       !>  'collinear    : spin-polarized collinear
       !>  'noncollinear': spin-polarized noncollinear
-      !character(len=12) :: spin_polarization
       !> Number of spins, options:
       !>  1: spin-unpolarized
       !>  2: spin-polarized collinear
@@ -246,21 +245,21 @@ contains
       class(atom), intent(in) :: obj
       real(rp), dimension(3), intent(in) :: k
       complex(rp), dimension(obj%na, obj%nn_max, obj%nsp) :: c_k
-      real(rp) :: k_t(3), RR_c(3), RR_u(3), P_R
+      real(rp) :: k_shift(3), RR_cart(3), RR_unit(3), phase_arg
       integer :: ia, in_idx, is
       c_k = cmplx(0.0_rp, 0.0_rp, kind=rp)
       do ia = 1, obj%na
          do in_idx = 1, obj%nn(ia)
-            RR_c = obj%rn(ia, in_idx, :)
-            RR_u = matmul(obj%l_k%v, RR_c)
+            RR_cart = obj%rn(ia, in_idx, :)
+            RR_unit = matmul(obj%l_k%v, RR_cart)
             if (obj%ns <= 2) then
-               P_R = dot_product(k, RR_u)
-               c_k(ia, in_idx, 1:obj%ns) = exp(2*pi*i_unit*P_R)
+               phase_arg = dot_product(k, RR_unit)
+               c_k(ia, in_idx, 1:obj%ns) = exp(2*pi*i_unit*phase_arg)
             else
                do is = 1, 2
-                  k_t = k + (2*is - 3)*0.5_rp*obj%k_spiral
-                  P_R = dot_product(k_t, RR_u)
-                  c_k(ia, in_idx, is) = exp(2*pi*i_unit*P_R)
+                  k_shift = k + (2*is - 3)*0.5_rp*obj%k_spiral
+                  phase_arg = dot_product(k_shift, RR_unit)
+                  c_k(ia, in_idx, is) = exp(2*pi*i_unit*phase_arg)
                end do
             end if
          end do
@@ -272,23 +271,23 @@ contains
       class(atom), intent(in) :: obj
       real(rp), dimension(3), intent(in) :: k
       complex(rp), dimension(3, obj%na, obj%nn_max, obj%nsp) :: dk_c_k
-      real(rp) :: k_t(3), RR_c(3), RR_u(3), P_R
+      real(rp) :: k_shift(3), RR_cart(3), RR_unit(3), phase_arg
       integer :: ia, in_idx, is
       dk_c_k = cmplx(0.0_rp, 0.0_rp, kind=rp)
       do ia = 1, obj%na
          do in_idx = 1, obj%nn(ia)
-            RR_c = obj%rn(ia, in_idx, :)
-            RR_u = matmul(obj%l_k%v, RR_c)
+            RR_cart = obj%rn(ia, in_idx, :)
+            RR_unit = matmul(obj%l_k%v, RR_cart)
             if (obj%ns <= 2) then
-               P_R = dot_product(k, RR_u)
+               phase_arg = dot_product(k, RR_unit)
                dk_c_k(:, ia, in_idx, 1:obj%ns) = &
-                  spread(i_unit*RR_c*exp(2*pi*i_unit*P_R), 2, obj%ns)
+                  spread(i_unit*RR_cart*exp(2*pi*i_unit*phase_arg), 2, obj%ns)
             else
                do is = 1, 2
-                  k_t = k + (2*is - 3)*0.5_rp*obj%k_spiral
-                  P_R = dot_product(k_t, RR_u)
+                  k_shift = k + (2*is - 3)*0.5_rp*obj%k_spiral
+                  phase_arg = dot_product(k_shift, RR_unit)
                   dk_c_k(:, ia, in_idx, is) = &
-                     i_unit*RR_c*exp(2*pi*i_unit*P_R)
+                     i_unit*RR_cart*exp(2*pi*i_unit*phase_arg)
                end do
             end if
          end do
@@ -299,90 +298,91 @@ contains
       class(atom), intent(inout) :: obj
       real(rp), intent(inout) :: r_max
       character(len=3) :: type_in
-      integer, dimension(:), allocatable :: nn_l
-      integer, dimension(:, :), allocatable :: ian_l
-      integer, dimension(:, :, :, :, :), allocatable :: iapbc_l
-      real(rp), dimension(:, :, :), allocatable :: rn_l
-      integer :: ia1, ia2, in_l, ip1, ip2, ip3, d1, d2, d3
-      real(rp) :: rm2, r2, rv(3)
-      real(rp), dimension(:,:,:,:), allocatable :: s
-      d1 = 2*obj%pbc(1)+1
-      d2 = 2*obj%pbc(2)+1
-      d3 = 2*obj%pbc(3)+1
-      allocate(s(3, d1, d2, d3))
-      do ip1 = 1, d1
-         do ip2 = 1, d2
-            do ip3 = 1, d3
-               s(:, ip1, ip2, ip3) = matmul([real(ip1-obj%pbc(1)-1,rp), &
-                  real(ip2-obj%pbc(2)-1,rp), real(ip3-obj%pbc(3)-1,rp)], &
-                  obj%l_r%v)
+      integer, dimension(:), allocatable :: nn
+      integer, dimension(:, :), allocatable :: ian2ia
+      integer, dimension(:, :, :, :, :), allocatable :: iapbc2in
+      real(rp), dimension(:, :, :), allocatable :: rn
+      integer :: ia1, ia2, in, ip1, ip2, ip3, n1, n2, n3
+      real(rp) :: r_max_2, r_2, r_vec(3)
+      real(rp), dimension(:, :, :, :), allocatable :: pbc_shifts
+      n1 = 2*obj%pbc(1)+1
+      n2 = 2*obj%pbc(2)+1
+      n3 = 2*obj%pbc(3)+1
+      allocate(pbc_shifts(3, n1, n2, n3))
+      do ip1 = 1, n1
+         do ip2 = 1, n2
+            do ip3 = 1, n3
+               pbc_shifts(:, ip1, ip2, ip3) = matmul( &
+                  [real(ip1-obj%pbc(1)-1, rp), &
+                   real(ip2-obj%pbc(2)-1, rp), &
+                   real(ip3-obj%pbc(3)-1, rp)], obj%l_r%v)
             end do
          end do
       end do
       if (type_in == 'mod' .or. type_in == 'wan') then
-         rm2 = 0.0_rp
+         r_max_2 = 0.0_rp
          do ia1 = 1, obj%na
             do ia2 = 1, obj%na
-               do ip1 = 1, d1
-                  do ip2 = 1, d2
-                     do ip3 = 1, d3
-                        rv = s(:, ip1, ip2, ip3) + obj%r(ia2, :) - obj%r(ia1, :)
-                        r2 = dot_product(rv, rv)
-                        if (r2 > rm2) rm2 = r2
+               do ip1 = 1, n1
+                  do ip2 = 1, n2
+                     do ip3 = 1, n3
+                        r_vec = pbc_shifts(:, ip1, ip2, ip3) + obj%r(ia2, :) - obj%r(ia1, :)
+                        r_2 = dot_product(r_vec, r_vec)
+                        if (r_2 > r_max_2) r_max_2 = r_2
                      end do
                   end do
                end do
             end do
          end do
-         rm2 = rm2 + 4*epsilon
-         r_max = sqrt(rm2)
+         r_max_2 = r_max_2 + 4*epsilon
+         r_max = sqrt(r_max_2)
       else
-         rm2 = r_max*r_max
+         r_max_2 = r_max*r_max
       end if
-      allocate (nn_l(obj%na))
-      nn_l = 0
+      allocate (nn(obj%na))
+      nn = 0
       do ia1 = 1, obj%na
          do ia2 = 1, obj%na
-            do ip1 = 1, d1
-               do ip2 = 1, d2
-                  do ip3 = 1, d3
-                     rv = s(:, ip1, ip2, ip3) + obj%r(ia2, :) - obj%r(ia1, :)
-                     r2 = dot_product(rv, rv)
-                     if (r2 < rm2 .and. r2 > epsilon) nn_l(ia1) = nn_l(ia1) + 1
+            do ip1 = 1, n1
+               do ip2 = 1, n2
+                  do ip3 = 1, n3
+                     r_vec = pbc_shifts(:, ip1, ip2, ip3) + obj%r(ia2, :) - obj%r(ia1, :)
+                     r_2 = dot_product(r_vec, r_vec)
+                     if (r_2 < r_max_2 .and. r_2 > epsilon) nn(ia1) = nn(ia1) + 1
                   end do
                end do
             end do
          end do
       end do
-      obj%nn_max = maxval(nn_l)
-      allocate (ian_l(obj%na, obj%nn_max), &
-                iapbc_l(obj%na, obj%na, d1, d2, d3), &
-                rn_l(obj%na, obj%nn_max, 3))
-      iapbc_l = 0
+      obj%nn_max = maxval(nn)
+      allocate (ian2ia(obj%na, obj%nn_max), &
+                iapbc2in(obj%na, obj%na, n1, n2, n3), &
+                rn(obj%na, obj%nn_max, 3))
+      iapbc2in = 0
       do ia1 = 1, obj%na
-         in_l = 0
+         in = 0
          do ia2 = 1, obj%na
-            do ip1 = 1, d1
-               do ip2 = 1, d2
-                  do ip3 = 1, d3
-                     rv = s(:, ip1, ip2, ip3) + obj%r(ia2, :) - obj%r(ia1, :)
-                     r2 = dot_product(rv, rv)
-                     if (r2 < rm2 .and. r2 > epsilon) then
-                        in_l = in_l + 1
-                        ian_l(ia1, in_l) = ia2
-                        iapbc_l(ia1, ia2, ip1, ip2, ip3) = in_l
-                        rn_l(ia1, in_l, :) = rv
+            do ip1 = 1, n1
+               do ip2 = 1, n2
+                  do ip3 = 1, n3
+                     r_vec = pbc_shifts(:, ip1, ip2, ip3) + obj%r(ia2, :) - obj%r(ia1, :)
+                     r_2 = dot_product(r_vec, r_vec)
+                     if (r_2 < r_max_2 .and. r_2 > epsilon) then
+                        in = in + 1
+                        ian2ia(ia1, in) = ia2
+                        iapbc2in(ia1, ia2, ip1, ip2, ip3) = in
+                        rn(ia1, in, :) = r_vec
                      end if
                   end do
                end do
             end do
          end do
       end do
-      call move_alloc(nn_l, obj%nn)
-      call move_alloc(ian_l, obj%ian2ia)
-      call move_alloc(iapbc_l, obj%iapbc2in)
-      call move_alloc(rn_l, obj%rn)
-      if (allocated(s)) deallocate(s)
+      call move_alloc(nn, obj%nn)
+      call move_alloc(ian2ia, obj%ian2ia)
+      call move_alloc(iapbc2in, obj%iapbc2in)
+      call move_alloc(rn, obj%rn)
+      deallocate(pbc_shifts)
    end subroutine calculate_neighbours
 
    subroutine calculate_nel(obj)
@@ -401,8 +401,12 @@ contains
          obj%nsl = 1
          obj%nsp = 1
          obj%g_s = 2
-      case (2, 4)
-         obj%nsl = merge(2, 1, obj%ns == 2)
+      case (2)
+         obj%nsl = 2
+         obj%nsp = 2
+         obj%g_s = 1
+      case (4)
+         obj%nsl = 1
          obj%nsp = 2
          obj%g_s = 1
       end select
@@ -446,36 +450,36 @@ contains
    subroutine convert_coordinates(obj, direction, m_coord)
       class(atom), intent(inout) :: obj
       character(len=*), intent(in) :: direction, m_coord
-      character(len=9) :: c1, c2
-      real(rp) :: mx, my, mz, mr, mt, mp
+      character(len=9) :: coords_from, coords_to
+      real(rp) :: m_x, m_y, m_z, m_r, m_theta, m_phi
       integer :: ia
       call check_direction(direction)
       if (direction == 'from') then
-         c1 = m_coord
-         c2 = obj%m_coord
+         coords_from = m_coord
+         coords_to = obj%m_coord
       else
-         c1 = obj%m_coord
-         c2 = m_coord
+         coords_from = obj%m_coord
+         coords_to = m_coord
       end if
-      if (trim(c1) == 'cartesian' .and. trim(c2) == 'spherical') then
+      if (trim(coords_from) == 'cartesian' .and. trim(coords_to) == 'spherical') then
          do ia = 1, obj%na
-            mx = obj%m(ia, 1)
-            my = obj%m(ia, 2)
-            mz = obj%m(ia, 3)
-            mr = sqrt(mx*mx + my*my + mz*mz)
-            mt = acos(mz/mr)
-            mp = atan(my/mx)
-            obj%m(ia, :) = (/mr, mt, mp/)
+            m_x = obj%m(ia, 1)
+            m_y = obj%m(ia, 2)
+            m_z = obj%m(ia, 3)
+            m_r = sqrt(m_x*m_x + m_y*m_y + m_z*m_z)
+            m_theta = acos(m_z/m_r)
+            m_phi = atan(m_y/m_x)
+            obj%m(ia, :) = (/m_r, m_theta, m_phi/)
          end do
-      else if (trim(c1) == 'spherical' .and. trim(c2) == 'cartesian') then
+      else if (trim(coords_from) == 'spherical' .and. trim(coords_to) == 'cartesian') then
          do ia = 1, obj%na
-            mr = obj%m(ia, 1)
-            mt = obj%m(ia, 2)
-            mp = obj%m(ia, 3)
-            mx = mr*sin(mt)*cos(mp)
-            my = mr*sin(mt)*sin(mp)
-            mz = mr*cos(mt)
-            obj%m(ia, :) = (/mx, my, mz/)
+            m_r = obj%m(ia, 1)
+            m_theta = obj%m(ia, 2)
+            m_phi = obj%m(ia, 3)
+            m_x = m_r*sin(m_theta)*cos(m_phi)
+            m_y = m_r*sin(m_theta)*sin(m_phi)
+            m_z = m_r*cos(m_theta)
+            obj%m(ia, :) = (/m_x, m_y, m_z/)
          end do
       end if
    end subroutine convert_coordinates
@@ -489,26 +493,28 @@ contains
       m = 0.0_rp
    end subroutine initialize_dyn
 
-   subroutine initialize_ia2ie(ntag, stag, tag_loc, ia2ie)
+   subroutine initialize_ia2ie(ntag, stag, tag, ia2ie)
       integer, intent(in) :: ntag
       integer, dimension(ntag), intent(in) :: stag
-      character(len=*), dimension(ntag), intent(in) :: tag_loc
+      character(len=*), dimension(ntag), intent(in) :: tag
       integer, dimension(:), allocatable, intent(out) :: ia2ie
-      integer, dimension(ntag) :: it2e; integer :: i1, i2, it
+      integer, dimension(ntag) :: itag2ie
+      integer :: ia1, ia2, itag
       allocate (ia2ie(sum(stag)))
-      it2e = build_ia2ie(tag_loc)
-      i1 = 1
-      do it = 1, ntag
-         i2 = i1 + stag(it) - 1
-         ia2ie(i1:i2) = spread(it2e(it), 1, stag(it))
-         i1 = i2 + 1
+      itag2ie = build_ia2ie(tag)
+      ia1 = 1
+      do itag = 1, ntag
+         ia2 = ia1 + stag(itag) - 1
+         ia2ie(ia1:ia2) = spread(itag2ie(itag), 1, stag(itag))
+         ia1 = ia2 + 1
       end do
    end subroutine initialize_ia2ie
 
-   subroutine initialize_pbc(pbc_v, ks_v)
-      integer, dimension(3), intent(out) :: pbc_v
-      real(rp), dimension(3), intent(out) :: ks_v
-      pbc_v = 5; ks_v = 0.0_rp
+   subroutine initialize_pbc(pbc, k_spiral)
+      integer, dimension(3), intent(out) :: pbc
+      real(rp), dimension(3), intent(out) :: k_spiral
+      pbc = 5
+      k_spiral = 0.0_rp
    end subroutine initialize_pbc
 
    subroutine initialize_pen(na, m_pen, lambda_pen, b_pen)
@@ -516,15 +522,21 @@ contains
       real(rp), dimension(:), allocatable, intent(out) :: lambda_pen
       real(rp), dimension(:, :), allocatable, intent(out) :: b_pen, m_pen
       allocate (lambda_pen(na), b_pen(na, 3), m_pen(na, 3))
-      lambda_pen = 0.0_rp; b_pen = 0.0_rp; m_pen = 0.0_rp
+      lambda_pen = 0.0_rp
+      b_pen = 0.0_rp
+      m_pen = 0.0_rp
    end subroutine initialize_pen
 
-   subroutine initialize_tag(na, ntag, stag, tag_loc)
+   subroutine initialize_tag(na, ntag, stag, tag)
       integer, intent(in) :: na, ntag
       integer, dimension(:), allocatable, intent(out) :: stag
-      character(len=sl), dimension(:), allocatable, intent(out) :: tag_loc
-      allocate (stag(ntag), tag_loc(ntag))
-      if (ntag == 1) then; stag = na; elseif (ntag == na) then; stag = 1; end if
+      character(len=sl), dimension(:), allocatable, intent(out) :: tag
+      allocate (stag(ntag), tag(ntag))
+      if (ntag == 1) then
+         stag = na
+      elseif (ntag == na) then
+         stag = 1
+      end if
    end subroutine initialize_tag
 
    !> Read object in text format from file (default: 'in_atom.txt')
@@ -598,7 +610,7 @@ contains
       call check_r_coord(r_coord)
       if (r_coord == 'cartesian') then
          r = r*obj%u%convert_length('to', 'hau')
-      else !if(trim(r_coord) == 'direct') then
+      else
          r_coord = 'cartesian'
          r = obj%l_r%dir2cart(r)
       end if
@@ -656,7 +668,6 @@ contains
       call obj%calculate_spin()
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> For timestep t, write lammps file to unit (default: 10), if it's a file
@@ -897,32 +908,43 @@ contains
    !> Write object in extended .xyz format to unit (default: 10), if it's a file
    !> its name is set to file (default: 'out_atom.xyz')
    subroutine write_xyz(obj, file, unit)
-      class(atom), intent(in) :: obj; character(len=*), intent(in), optional :: file
-      character(len=:), allocatable :: f_rt; integer, intent(in), optional :: unit
-      integer :: u_rt, ia; real(rp) :: mc(3), lm(3)
-      f_rt = 'out_atom.xyz'
-      if (present(file)) f_rt = file
-      u_rt = merge(unit, 10, present(unit))
-      if (.not. present(unit)) open (unit=u_rt, file=f_rt, action='write')
-      write (u_rt, '(a)') int2str(obj%na)
-      write (u_rt, '(a)') 'Lattice="'// &
-         real2str(obj%l_r%v(1,1)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(1,2)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(1,3)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(2,1)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(2,2)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(2,3)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(3,1)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(3,2)*obj%u%convert_length('from','hau'))//' '// &
-         real2str(obj%l_r%v(3,3)*obj%u%convert_length('from','hau'))//'" '// &
+      class(atom), intent(in) :: obj
+      character(len=*), intent(in), optional :: file
+      character(len=:), allocatable :: file_rt
+      integer, intent(in), optional :: unit
+      integer :: unit_rt, ia
+      real(rp) :: m_cart(3), m_sph(3), length_scale
+
+      file_rt = 'out_atom.xyz'
+      if (present(file)) file_rt = file
+      unit_rt = merge(unit, 10, present(unit))
+      if (.not. present(unit)) open (unit=unit_rt, file=file_rt, action='write')
+
+      length_scale = obj%u%convert_length('from', 'hau')
+
+      write (unit_rt, '(a)') int2str(obj%na)
+      write (unit_rt, '(a)') 'Lattice="'// &
+         real2str(obj%l_r%v(1, 1)*length_scale)//' '// &
+         real2str(obj%l_r%v(1, 2)*length_scale)//' '// &
+         real2str(obj%l_r%v(1, 3)*length_scale)//' '// &
+         real2str(obj%l_r%v(2, 1)*length_scale)//' '// &
+         real2str(obj%l_r%v(2, 2)*length_scale)//' '// &
+         real2str(obj%l_r%v(2, 3)*length_scale)//' '// &
+         real2str(obj%l_r%v(3, 1)*length_scale)//' '// &
+         real2str(obj%l_r%v(3, 2)*length_scale)//' '// &
+         real2str(obj%l_r%v(3, 3)*length_scale)//'" '// &
          'Properties=species:S:1:pos:R:3:dipoles:R:3'
-      do ia = 1, obj%na; lm = obj%m(ia, :); mc = sph2cart(lm)
-         write (u_rt, '(a)') obj%e%symbol(obj%ia2ie(ia))//' '// &
-            real2str(obj%r(ia,1)*obj%u%convert_length('from','hau'))//' '// &
-            real2str(obj%r(ia,2)*obj%u%convert_length('from','hau'))//' '// &
-            real2str(obj%r(ia,3)*obj%u%convert_length('from','hau'))//' '// &
-            real2str(mc(1))//' '//real2str(mc(2))//' '//real2str(mc(3))
+      do ia = 1, obj%na
+         m_sph = obj%m(ia, :)
+         m_cart = sph2cart(m_sph)
+         write (unit_rt, '(a)') obj%e%symbol(obj%ia2ie(ia))//' '// &
+            real2str(obj%r(ia, 1)*length_scale)//' '// &
+            real2str(obj%r(ia, 2)*length_scale)//' '// &
+            real2str(obj%r(ia, 3)*length_scale)//' '// &
+            real2str(m_cart(1))//' '//real2str(m_cart(2))//' '//real2str(m_cart(3))
       end do
-      call TBKOSTER_flush(u_rt); if (.not. present(unit)) close (u_rt)
+
+      call TBKOSTER_flush(unit_rt)
+      if (.not. present(unit)) close (unit_rt)
    end subroutine write_xyz
 end module atom_mod
