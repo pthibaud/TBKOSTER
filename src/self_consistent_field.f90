@@ -274,7 +274,6 @@ contains
       obj%verbose = verbose
       obj%forces_logical = .false.
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    subroutine run(obj, unit, post_processing)
@@ -292,15 +291,11 @@ contains
       real(rp) :: time
       integer :: icount0, icount1, icount_rate, icount_max
       ! Eigenvalues
-      !real(rp),dimension(obj%h%nh) :: w_k
       real(rp), dimension(:), allocatable :: w_k
       ! Eigenvectors
-      !complex(rp),dimension(2,obj%h%nh,obj%h%nh) :: v_k
       complex(rp), dimension(:, :, :), allocatable :: v_k
       ! Output charge
       type(charge) :: q_out_k, om_k
-      ! DOS
-      !type(density_of_states) :: dos_k
       ! Convergence
       logical :: converged_en, converged_q
 
@@ -315,7 +310,6 @@ contains
       !===========================================================================
       if (obj%verbose) then
          call obj%q%write_mulliken_charge_analysis(unit_rt, 'in')
-         !      call obj%q%write_atom_mag_on_the_fly(file='scf/out_atom_tb_0.txt',intent='in')
          call obj%a%write_txt_formatted(file='scf/out_atom_tb_0.txt')
       end if
 
@@ -332,7 +326,6 @@ contains
          !                        BUILD RENORMALIZATION
          !=========================================================================
          call obj%h%calculate_delta_h_eei()
-         !call obj%h%calculate_delta_h_subsystem()
          call obj%h%calculate_delta_v_lcn()
          call obj%h%calculate_delta_v_pen()
 
@@ -456,7 +449,6 @@ contains
 !$OMP END PARALLEL
 #endif
          if (allocated(v_k)) deallocate (v_k)
-         if (allocated(v_k)) deallocate (v_k)
          call system_clock(icount1, icount_rate, icount_max)
          time = real((icount1 - icount0))/real(icount_rate)
          icount0 = icount1
@@ -518,7 +510,6 @@ contains
             if (obj%verbose) then
                call obj%q%write_mulliken_charge_analysis(unit_rt, 'out')
                call obj%update_m
-               !call obj%q%write_atom_mag_on_the_fly(file='scf/out_atom_tb_' // &int2str(i) // '.txt',intent='out')
                call obj%a%write_txt_formatted(file='scf/out_atom_tb_'//int2str(i) &
                                               //'.txt')
             end if
@@ -537,7 +528,6 @@ contains
       if (obj%verbose .and. obj%a%ns == 4) then
          call obj%q%write_orbital_moment_analysis(unit_rt)
       end if
-      !   write(*,*) obj%en%w_en_band_local
       call TBKOSTER_flush(unit_rt)
    end subroutine run
 
@@ -583,7 +573,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -656,25 +645,19 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 
    subroutine update_m(obj)
       use math_mod, only: cart2sph
       class(self_consistent_field), intent(inout) :: obj
       ! LOCAL
-      ! LOCAL
       integer :: ia
       real(rp) :: m_s, m_p, m_d, m
       real(rp), dimension(3) :: m_sph, m_cart
 
-      !write(output_unit,*) "====> Entering update_m"
-
       select case (obj%a%ns)
       case (1)
-         do ia = 1, obj%a%na
-            obj%a%m(ia, :) = 0_rp  ! update m
-         end do
+         obj%a%m = 0_rp  ! update m
       case (2)
          do ia = 1, obj%a%na
             m_s = obj%q%q_mul_out(ia, 1, 0) - obj%q%q_mul_out(ia, 1, 1)
