@@ -196,10 +196,11 @@ contains
       class(mixing), intent(inout) :: obj
       integer :: ia, il, is1, nn
 
+      nn = 0
       do ia = 1, obj%a%na
          do il = 1, 3
             do is1 = 1, obj%a%ns
-               nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
+               nn = nn + 1
                obj%vector(nn, 1) = obj%q%q_mul_in(ia, il, is1 - 1)
                obj%vector(nn, 2) = obj%q%q_mul_out(ia, il, is1 - 1)
             end do
@@ -212,10 +213,11 @@ contains
       class(mixing), intent(inout) :: obj
       integer :: ia, il, is1, nn
 
+      nn = 0
       do ia = 1, obj%a%na
          do il = 1, 3
             do is1 = 1, obj%a%ns
-               nn = (ia - 1)*3*obj%a%ns + (il - 1)*obj%a%ns + is1
+               nn = nn + 1
                obj%q%q_mul_out(ia, il, is1 - 1) = obj%vector(nn, 2)
             end do
          end do
@@ -628,9 +630,9 @@ contains
       integer :: iter
       real(rp) :: rms
       ! LOCAL
-      real(rp), dimension(:, :), allocatable :: a, b, d
-      real(rp), dimension(:), allocatable :: cm
-      integer, dimension(:), allocatable :: ipiv
+      real(rp), dimension(obj%n_hist, obj%n_hist) :: a, b, d
+      real(rp), dimension(obj%n_hist) :: cm
+      integer, dimension(obj%n_hist) :: ipiv
       !
       integer :: i, j, k, info
       real(rp) :: fac1, fac2, fnorm, dfnorm, w0, aij, gmi, cmj, wtmp
@@ -638,9 +640,6 @@ contains
       integer :: last_iter, nn
 
       last_iter = iter - 1
-      allocate (a(obj%n_hist, obj%n_hist), b(obj%n_hist, obj%n_hist), d(obj%n_hist, obj%n_hist))
-      allocate (cm(obj%n_hist))
-      allocate (ipiv(obj%n_hist))
 
       if (iter <= obj%n_init) then
          !=========================================================================
@@ -809,7 +808,6 @@ contains
          end do
 
       end if
-      deallocate (ipiv, cm, d, b, a)
    end subroutine mix_broyden
 
    !> Read object in text format from file (default: 'in_scf.txt')
