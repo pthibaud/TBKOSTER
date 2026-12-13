@@ -680,7 +680,11 @@ contains
          yhi, zlo, zhi, xb, xh, yb, yh, zb, zh, m_v(3)
       f_rt = 'out_lammps.lammpstrj'
       if (present(file)) f_rt = file
-      u_rt = merge(unit, 10, present(unit))
+      if (present(unit)) then
+         u_rt = unit
+      else
+         u_rt = 10
+      end if
       if (.not. present(unit)) &
          open (unit=u_rt, file=f_rt, action='write', position='append')
       write (u_rt, '(a)') 'ITEM: TIMESTEP'
@@ -804,7 +808,11 @@ contains
       if (present(property)) p_rt = property
       t_rt = .true.
       if (present(tag)) t_rt = tag
-      u_rt = merge(unit, 10, present(unit))
+      if (present(unit)) then
+         u_rt = unit
+      else
+         u_rt = 10
+      end if
       if (.not. present(unit)) then
          if (present(access)) then
             open (unit=u_rt, file=f_rt, action='write', access=access)
@@ -917,7 +925,11 @@ contains
 
       file_rt = 'out_atom.xyz'
       if (present(file)) file_rt = file
-      unit_rt = merge(unit, 10, present(unit))
+      if (present(unit)) then
+         unit_rt = unit
+      else
+         unit_rt = 10
+      end if
       if (.not. present(unit)) open (unit=unit_rt, file=file_rt, action='write')
 
       length_scale = obj%u%convert_length('from', 'hau')
