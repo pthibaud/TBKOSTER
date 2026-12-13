@@ -85,8 +85,6 @@ module band_structure_mod
       integer :: na_band, ih_min, ih_max
       ! Local band energy atomic site index
       integer(ip), dimension(:), allocatable ::  ih_band, ia_band
-      ! Lowest and highest band index
-      ! integer :: iband_min, iband_max
       ! Site band weight
       real(rp), dimension(:, :, :, :, :), allocatable :: w_band_site
       ! Spin band weight
@@ -500,7 +498,6 @@ contains
       call move_alloc(ih_band, obj%ih_band)
       call obj%initialize()
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Check the validity of the magnetic penalization
@@ -587,7 +584,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -775,6 +771,5 @@ contains
       else
          call TBKOSTER_flush(unit)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module band_structure_mod

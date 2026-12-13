@@ -201,26 +201,6 @@ contains
          if (allocated(weight)) deallocate (weight)
          close (unit=10)
 
-         !   do ip1=1,2*obj%pbc(1)+1
-         !    do ip2=1,2*obj%pbc(2)+1
-         !     do ip3=1,2*obj%pbc(3)+1
-         !        do ia2=1,obj%na
-         !           ie2 = obj%ia2ie(ia2)
-         !           do io2=1,obj%e%no(ie2)
-         !            do ia1=1,obj%na
-         !               ie1 = obj%ia2ie(ia1)
-         !               do io1=1,obj%e%no(ie1)
-         !                read(10,*) i1,i2,i3,imat1,imat2,Btemp
-         !                in=obj%iapbc2in(ia1,ia2,ip1,ip2,ip3)
-         ! Unit conversion from eV atomic units to Hartree atomic units
-         !                B(ia1,in,io1,io2)=Btemp*0.5_rp/e_ry
-         !               end do
-         !             end do
-         !           end do
-         !         end do
-         !      end do
-         !     end do
-         !   end do
 
       case ('mod')
          inquire (file='mod.dat', exist=file_existence)
@@ -778,7 +758,6 @@ contains
             end do
          end do
       end do
-      !write(*,*)'d_onesite',sum(d_en_intra(1,:,1)),sum(d_en_intra(1,:,2)),sum(d_en_intra(1,:,3))
    end function build_d_en_intra
 
    function integral_parametrization_nrl(e, f, fbar, g, R) result(p)
@@ -1256,7 +1235,6 @@ contains
       call obj%atom%read_txt(file_rt)
       ! Derived type procedure
       call obj%calculate_neighbours(obj%e_tb%r_c_max, obj%e_tb%tb_type)
-      !deallocate(file_rt)
    end subroutine read_txt
 
 end module atom_tb_mod

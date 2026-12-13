@@ -93,10 +93,6 @@ module hamiltonian_tb_mod
       complex(rp), dimension(:, :, :, :), allocatable :: delta_h_eei
       complex(rp), dimension(:, :, :), allocatable :: delta_v_lcn
       complex(rp), dimension(:, :, :), allocatable :: delta_v_pen
-      ! Reciprocal space Hamiltonian
-      !complex(rp),dimension(:,:),allocatable :: h_k
-      ! Reciprocal space overlap
-      !complex(rp),dimension(:,:),allocatable :: s_k
 
    contains
       ! Destructor
@@ -430,18 +426,6 @@ contains
             end do
          end do
 
-         !     do ix=1,3
-         !      do ia1=1,obj%a_tb%na
-         !        ie1 = obj%a_tb%ia2ie(ia1)
-         !        do io1=1,obj%e_tb%no(ie1)
-         !          imat = obj%iaos2ih(ia1,io1,1)
-         !          do io2=1,obj%e_tb%no(ie1)
-         !            jmat = obj%iaos2ih(ia1,io2,1)
-         !            d_m_k(imat,jmat,ix,ia1) = d_m_k(imat,jmat,ix,ia1) + d_m_r(ia1,0,io1,io2,ix)
-         !          end do
-         !        end do
-         !      end do
-         !     end do
 
       case (4)
          do ix = 1, 3
@@ -470,18 +454,6 @@ contains
                end do
             end do
          end do
-!        do ia1=1,obj%a_tb%na
-!          ie1 = obj%a_tb%ia2ie(ia1)
-!          do io1=1,obj%e_tb%no(ie1)
-!            imat = obj%iaos2ih(ia1,io1,ispin)
-!            do io2=1,obj%e_tb%no(ie1)
-!              jmat = obj%iaos2ih(ia1,io2,ispin)
-!              d_m_k(imat,jmat,ix,ia1) = d_m_k(imat,jmat,ix,ia1) + d_m_r(ia1,0,io1,io2,ix)
-!            end do
-!          end do
-!        end do
-!      end do
-!    end do
       end select
    end function build_d_projection_k
 
@@ -539,7 +511,6 @@ contains
       if (obj%a_tb%ns == 4) then
          call obj%add_delta_h_so(v_k1)
       end if
-      !call obj%add_delta_h_subsystem()
 
       !        Build the eigenvectors
 #if defined(LAPACK95_FOUND)
@@ -607,7 +578,6 @@ contains
       if (obj%a_tb%ns == 4) then
          call obj%add_delta_h_so(h_k)
       end if
-      !call obj%add_delta_h_subsystem()
 
       !        Build the eigenvalues
 #if defined(LAPACK95_FOUND)
@@ -628,7 +598,6 @@ contains
       real(rp) :: m_z, m_r
       real(rp), dimension(3) :: m_cart, m_sph, b_pen_1, b_pen_2
 
-      !write(output_unit,*) "====> Entering calculate_b_pen"
 
       obj%a_tb%b_pen = 0.0_rp
 
@@ -1398,7 +1367,6 @@ contains
       obj%m_penalization = m_penalization
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
@@ -1439,7 +1407,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -1583,6 +1550,5 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module hamiltonian_tb_mod

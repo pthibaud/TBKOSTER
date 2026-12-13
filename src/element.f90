@@ -1497,7 +1497,6 @@ contains
 
       obj%ne = ne
       call move_alloc(symbol, obj%symbol)
-      !obj%symbol = symbol
       call move_alloc(name, obj%name)
       call move_alloc(number, obj%number)
       call move_alloc(mass, obj%mass)
@@ -1529,7 +1528,6 @@ contains
       call obj%calculate_v_osc()
       call obj%calculate_l_dot_s()
       close (unit=10)
-      !deallocate(file_rt)
 #if defined(DEBUG)
       write (output_unit, *) "DEBUG == Exiting element & read_txt"
       call TBKOSTER_flush(output_unit)
@@ -1616,7 +1614,6 @@ contains
          call TBKOSTER_flush(unit)
          close (unit)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -1786,6 +1783,5 @@ contains
       else
          call TBKOSTER_flush(unit)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module element_mod

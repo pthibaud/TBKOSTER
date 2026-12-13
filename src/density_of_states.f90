@@ -518,7 +518,6 @@ contains
       call obj%initialize()
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
@@ -564,7 +563,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -760,6 +758,5 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module density_of_states_mod

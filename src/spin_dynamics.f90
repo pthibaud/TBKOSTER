@@ -207,10 +207,6 @@ contains
       real(rp), dimension(3) :: b_o, b, m_o, m_n, v_sph
       real(rp) :: b_2, dt_2, norm_m, t_norm
 
-      !integer :: ie,io,l
-      !complex(rp),dimension(2,2) :: rho
-      !real(rp) :: n
-      !real(rp),dimension(3) :: m_cart
 
       ! Calculate the new magnetization m_n from the old magnetization m_o
       v_sph(:) = obj%a%m(ia, :)
@@ -221,12 +217,7 @@ contains
 
       b_2 = dot_product(b, b)
       dt_2 = dt*dt
-      !write(output_unit,"(a,g10.4)") "bt_2*dt_2=", sqrt(b_2*dt_2)
 
-      !write(unit,'(a)') 'spin_dynamics%advance_st(): m_o = ' &
-      ! // real2str(obj%a%m(ia,1)) &
-      ! // ', ' // real2str(obj%a%m(ia,2)*rad2deg) &
-      ! // ', ' // real2str(obj%a%m(ia,3)*rad2deg)
 
       m_n = (m_o + dt*cross_product(b, m_o) + dt_2/2*(dot_product(b, m_o)*b &
                                                       - b_2*m_o/2))/(1 + b_2*dt_2/4)
@@ -237,34 +228,7 @@ contains
       ! Update the magnetization and m_pen from cartesian to spherical coordinates
       obj%a%m(ia, :) = cart2sph(m_n)
       obj%a%m_pen(ia, :) = cart2sph(m_n)
-      !write(unit,'(a)') 'spin_dynamics%advance_st(): m_n = ' &
-      ! // real2str(obj%a%m(ia,1)) &
-      ! // ', ' // real2str(obj%a%m(ia,2)*rad2deg) &
-      ! // ', ' // real2str(obj%a%m(ia,3)*rad2deg)
 
-      ! Update the charges
-      !call obj%q%calculate_charge_in((/ia/))
-      !obj%q%q_mul_in(ia,1:2,1:3) = 0.0_rp
-      ! obj%q%q_mul_in(ia,3,1:3) = m_n
-      ! ! Update the net charges
-      ! ie = obj%a%ia2ie(ia)
-      ! do io=1,obj%e%no(ie)
-      !   l = obj%e%o2l(obj%e%o(ie,io))
-      !   if(l==3) then
-      !     rho(1,1) = obj%q%rho_net_in(ia,io,io,1)
-      !     rho(2,2) = obj%q%rho_net_in(ia,io,io,2)
-      !     rho(1,2) = cmplx(0.0_rp,0.0_rp,kind=rp)
-      !     rho(2,1) = cmplx(0.0_rp,0.0_rp,kind=rp)
-      !     call rho2nm(rho,n,m_cart)
-      !     m_cart = sph2cart((/obj%a%m(ia,1)/5.0_rp,obj%a%m(ia,2),obj%a%m(ia,3)/))
-      !     call nm2rho(n,m_cart,rho)
-      !     obj%q%rho_net_in(ia,io,io,1) = rho(1,1)
-      !     obj%q%rho_net_in(ia,io,io,2) = rho(2,2)
-      !     obj%q%rho_net_in(ia,io,io,3) = rho(1,2)
-      !     obj%q%rho_net_in(ia,io,io,4) = rho(2,1)
-      !   end if
-      ! end do
-      ! call obj%q%write_mulliken_charge_analysis(unit,'in')
    end subroutine advance_st_approx
 
    !> Advance a single magnetization using the Suzuki-Trotter geometric
@@ -699,7 +663,6 @@ contains
       obj%compute_effective_field_atomic_loop = compute_effective_field_atomic_loop
 
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Set the stochastic magnetic field for Langevin dynamics
@@ -797,7 +760,6 @@ contains
       else
          call TBKOSTER_flush(unit)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -892,7 +854,6 @@ contains
       else
          call TBKOSTER_flush(unit)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 
    !> output time step, magnetizations and effective fields on selected unit (default=6)

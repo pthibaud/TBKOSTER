@@ -419,7 +419,6 @@ contains
       obj%mass = mass
 
       close (unit=10)
-      !deallocate(file_rt)
 #if defined(DEBUG)
       write (output_unit, *) "DEBUG == Exiting units & read_txt"
       call TBKOSTER_flush(output_unit)
@@ -472,7 +471,6 @@ contains
          call TBKOSTER_flush(unit)
          close (unit)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -542,6 +540,5 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module units_mod

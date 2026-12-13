@@ -94,10 +94,6 @@ contains
       ! OUTPUT
       real(rp), dimension(:, :), allocatable :: v_dir
       allocate (v_dir(size(v_car, 1), size(v_car, 2)))
-      ! #if !defined(BLAS95_FOUND)
-      !     integer :: m, n, k
-      !     integer :: lda, ldb, ldc
-      ! #endif
       !
       ! #if defined(BLAS95_FOUND)
       !     call gemm(v_car,obj%vi,v_dir)
@@ -131,7 +127,6 @@ contains
       v(3, :) = cross_product(v1, v2)
 
       v = v/abs(determinant(obj1%v))
-      !v = two_pi*v/abs(determinant(obj%v))
 
       obj2%v = v
       obj2%vi = inverse_3x3(v)
@@ -144,10 +139,6 @@ contains
       real(rp), dimension(:, :), intent(in) :: v_dir
       real(rp), dimension(:, :), allocatable :: v_car
       allocate (v_car(size(v_dir, 1), size(v_dir, 2)))
-      ! #if !defined(BLAS95_FOUND)
-      !     integer :: m, n, k
-      !     integer :: lda, ldb, ldc
-      ! #endif
       !
       ! #if defined(BLAS95_FOUND)
       !     call gemm(v_dir,obj%v,v_car)
@@ -213,7 +204,6 @@ contains
       v(3, :) = cross_product(v1, v2)
       obj%vrec = v/abs(determinant(vunit))
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
@@ -252,7 +242,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: 'all') in text format to unit (default: 10),
@@ -338,6 +327,5 @@ contains
             close (unit_rt)
          end if
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module lattice_mod

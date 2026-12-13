@@ -357,7 +357,6 @@ contains
          call TBKOSTER_flush(unit)
       end if
 
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -433,9 +432,6 @@ contains
                   ! filenames with quotes
                   write (unit_rt, '(a)') ' filename('//int2str(ie)//') = ' &
                      //"'"//trim(obj%filename(ie))//"'"
-                  ! filenames without quotes
-                  !          write(unit_rt,'(a)') ' filename(' // int2str(ie) // ') = ' &
-                  !           // trim(obj%filename(ie))
                end do
             case ('mod', 'wan')
                write (unit_rt, '(a)') ' filename= '//"'"//trim(obj%filename(1))//"'"
@@ -450,6 +446,5 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module element_tb_mod

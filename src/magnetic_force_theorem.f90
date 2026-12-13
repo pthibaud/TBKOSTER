@@ -207,7 +207,6 @@ contains
 
                         imat_ispin = obj%h%iaos2ih(ia, io, ispin)
 
-                        !do jspin=1,2
                         jspin = ispin !diagonal elements
                         imat_jspin = obj%h%iaos2ih(ia, io, jspin)
 
@@ -264,7 +263,6 @@ contains
 
                         end if
 
-                        !end do ! fin de la boucle sur jspin
                      end do ! fin de la boucle sur ispin
                   end do ! fin de la boucle sur io
                end do ! fin de la boucle sur jmat
@@ -514,7 +512,6 @@ contains
       obj%na_mft = na_mft
       obj%nangle = nangle
       obj%nconfig = nconfig
-      !obj%nxa=nxa
       obj%angle = angle
       obj%mconfig = mconfig
       obj%Eref = Eref*obj%u%convert_energy('to', 'hau')
@@ -523,7 +520,6 @@ contains
       call move_alloc(mconfig, obj%mconfig)
       call obj%initialize()
       close (unit=10)
-      !deallocate(file_rt)
    end subroutine read_txt
 
    !> Write object in text format to unit (default: 10), if it's a file
@@ -572,7 +568,6 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -632,15 +627,12 @@ contains
             write (unit_rt, '(a)') ' Eref = '//real2str(obj%Eref)
          case ('mconfig')
             if (iconfig /= 0) then
-               ! write(unit_rt,'(a)') ' nconfig = ' // int2str(obj%nconfig)
-               !write(unit_rt,'(a)') ' iconfig = ' // int2str(iconfig)
                do ia = 1, obj%a%na
                   write (unit_rt, '(a)') ' mconfig('//int2str(ia)//',:)= ' &
                      //real2str(obj%mconfig(ia, iconfig, 1)*rad2deg)//' , ' &
                      //real2str(obj%mconfig(ia, iconfig, 2)*rad2deg)
                end do
             else
-               !write(unit_rt,'(a)') ' nconfig = ' // int2str(obj%nconfig)
             end if
 
          case ('na_mft')
@@ -703,6 +695,5 @@ contains
       if (.not. present(unit)) then
          close (unit_rt)
       end if
-      !deallocate(file_rt,property_rt)
    end subroutine write_txt_formatted
 end module magnetic_force_theorem_mod
