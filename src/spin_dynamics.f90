@@ -205,15 +205,15 @@ contains
       integer, intent(in) :: ia
       real(rp), intent(in) :: dt
       real(rp), dimension(3) :: b_o, b, m_o, m_n, v_sph
-      real(rp) :: b_2, dt_2, norm_m, t_norm
+      real(rp) :: b_2, dt_2, t_norm
 
 
       ! Calculate the new magnetization m_n from the old magnetization m_o
-      v_sph(:) = obj%a%m(ia, :)
+      v_sph = obj%a%m(ia, :)
       m_o = sph2cart(v_sph)
 
       b_o = -obj%a%b_pen(ia, :)*v_sph(1) ! twice the renormalization of b_pen by m (see paper)
-      b = (b_o - (obj%alpha)*(cross_product(b_o, m_o)/v_sph(1)))/(1.0_rp + (obj%alpha)*(obj%alpha))
+      b = (b_o - obj%alpha*cross_product(b_o, m_o)/v_sph(1))/(1.0_rp + obj%alpha*obj%alpha)
 
       b_2 = dot_product(b, b)
       dt_2 = dt*dt
@@ -224,7 +224,7 @@ contains
 
       ! impose that m_o and m_n keep the same norm after the rotation
       t_norm = norm2(m_n)
-      m_n(:) = m_n(:)*v_sph(1)/t_norm
+      m_n = m_n*v_sph(1)/t_norm
       ! Update the magnetization and m_pen from cartesian to spherical coordinates
       obj%a%m(ia, :) = cart2sph(m_n)
       obj%a%m_pen(ia, :) = cart2sph(m_n)
@@ -240,14 +240,14 @@ contains
       real(rp), intent(in) :: dt
       real(rp), dimension(3) :: b_o, b, m_o, m_n, DS, v_sph
       real(rp) :: omega2, energy, xi, chi
-      real(rp) :: norm_of_omega, norm_m, t_norm
+      real(rp) :: norm_of_omega
 
       ! Calculate the new magnetization m_n from the old magnetization m_o
-      v_sph(:) = obj%a%m(ia, :)
+      v_sph = obj%a%m(ia, :)
       m_o = sph2cart(v_sph)
 
       b_o = -obj%a%b_pen(ia, :)*v_sph(1) ! twice the renormalization of b_pen by m (see paper)
-      b = (b_o - ((obj%alpha)*(cross_product(b_o, m_o)/v_sph(1))))/(1.0_rp + (obj%alpha)*(obj%alpha))
+      b = (b_o - obj%alpha*cross_product(b_o, m_o)/v_sph(1))/(1.0_rp + obj%alpha*obj%alpha)
 
       omega2 = dot_product(b, b)
       norm_of_omega = sqrt(omega2)
@@ -264,8 +264,8 @@ contains
       ! time evolution of spin in a constant field and damping
       ! The norm is automatically conserved upon rotations
 
-      m_n(:) = (cos(xi)*m_o(:)) + (sin(xi)*DS(:)/norm_of_omega) + &
-               (chi*(1.0_rp - cos(xi))*b(:)/norm_of_omega)
+      m_n = cos(xi)*m_o + sin(xi)*DS/norm_of_omega + &
+            chi*(1.0_rp - cos(xi))*b/norm_of_omega
 
       ! Update the magnetization and m_pen from cartesian to spherical coordinates
       obj%a%m(ia, :) = cart2sph(m_n)
@@ -327,9 +327,9 @@ contains
    subroutine estimate_timestep(obj, omega)
       class(spin_dynamics), intent(inout) :: obj
       real(rp), dimension(3), intent(in) :: omega
-      real(rp) :: MaxNorm; 
-      MaxNorm = (obj%quality_factor)/norm2(omega)
-      obj%dt = merge(obj%dt, MaxNorm, obj%dt < MaxNorm)
+      real(rp) :: max_dt
+      max_dt = obj%quality_factor/norm2(omega)
+      obj%dt = min(obj%dt, max_dt)
    end subroutine estimate_timestep
 
    subroutine initialize(obj)
@@ -408,8 +408,6 @@ contains
 
       ! Write the initial magnetizations of the atoms
       call obj%a%write_txt_formatted(file='sd/out_atom_tb_0.txt')
-      !call obj%a%write_txt_formatted(file='sd/out_atom_tb_0.txt', &
-      ! property=[character(len=sl) :: 'm'])
       if (obj%verbose) then
          call obj%a%write_txt_formatted(unit=unit, property= &
                                         [character(len=sl) :: 'm'], tag=.false.)
@@ -464,8 +462,6 @@ contains
          ! Write the instantaneous magnetizations of the atoms
          call obj%a%write_txt_formatted(file='sd/out_atom_tb_'//int2str(it) &
                                         //'.txt')
-         !call obj%a%write_txt_formatted(file='sd/out_atom_tb_' // int2str(it) &
-         ! // '.txt', property=[character(len=sl) :: 'm'])
          if (obj%verbose) then
             call obj%a%write_txt_formatted(unit=unit, property= &
                                            [character(len=sl) :: 'm'], tag=.false.)
@@ -494,8 +490,6 @@ contains
 
       ! Write the initial magnetizations of the atoms in a numbered file
       call obj%a%write_txt_formatted(file='sd/out_atom_tb_0.txt')
-      !call obj%a%write_txt_formatted(file='sd/out_atom_tb_0.txt', &
-      ! property=[character(len=sl) :: 'm'])
 
       ! Initialize time counter and time
       it = 1
@@ -574,8 +568,6 @@ contains
          ! Write the instantaneous magnetizations of the atoms in a numbered file
          call obj%a%write_txt_formatted(file='sd/out_atom_tb_'//int2str(it) &
                                         //'.txt')
-         !call obj%a%write_txt_formatted(file='sd/out_atom_' // int2str(it) &
-         ! // '.txt', property=[character(len=sl) :: 'm'])
 
          if (obj%verbose) then
             call obj%a%write_txt_formatted(unit=unit, property= &
@@ -589,7 +581,6 @@ contains
 
          ! Write output to the lammps format
          call obj%a%write_lammps(t, file='out_lammps.lammpstrj')
-         ! Update time counter and time
          ! Update time counter and time
          it = it + 1
          t = t + obj%dt
@@ -673,16 +664,16 @@ contains
 
       integer :: ia ! index on atoms
       integer :: id ! index on space dimensions
-      integer :: count ! counter for time
+      integer :: clock_count ! counter for time
       real(rp) :: coefficient ! noise amplitude
 
       real(rp) :: k_b_hau, hbar_hau ! constants in internal units
 
-      k_b_hau = k_b*(obj%u%convert_energy('to', 'hau'))
-      hbar_hau = hbar*(obj%u%convert_energy('to', 'hau'))
+      k_b_hau = k_b*obj%u%convert_energy('to', 'hau')
+      hbar_hau = hbar*obj%u%convert_energy('to', 'hau')
 
-      call system_clock(count)
-      call srand(count)
+      call system_clock(clock_count)
+      call srand(clock_count)
 
       coefficient = sqrt((obj%alpha)*two_pi*k_b_hau*(obj%temp)/hbar_hau/(obj%dt))
 
@@ -754,12 +745,8 @@ contains
 
       write (unit_rt, nml=sd)
 
-      if (.not. present(unit)) then
-         call TBKOSTER_flush(unit_rt)
-         close (unit_rt)
-      else
-         call TBKOSTER_flush(unit)
-      end if
+      call TBKOSTER_flush(unit_rt)
+      if (.not. present(unit)) close (unit_rt)
    end subroutine write_txt
 
    !> Write property (default: property_list) in text format to unit
@@ -848,12 +835,8 @@ contains
       if (tag_rt) then
          write (unit_rt, '(a)') ' /'
       end if
-      if (.not. present(unit)) then
-         call TBKOSTER_flush(unit_rt)
-         close (unit_rt)
-      else
-         call TBKOSTER_flush(unit)
-      end if
+      call TBKOSTER_flush(unit_rt)
+      if (.not. present(unit)) close (unit_rt)
    end subroutine write_txt_formatted
 
    !> output time step, magnetizations and effective fields on selected unit (default=6)
@@ -862,7 +845,7 @@ contains
       real(rp), intent(in), optional :: timestep
       integer, intent(in), optional :: unit
       integer :: unit_rt, ia
-      real(rp), dimension(:, :), allocatable :: torque, m_cart
+      real(rp), dimension(obj%a%na, 3) :: torque, m_cart
       real(rp), dimension(3) :: v_sph, b_cart, b_eff
 
       if (.not. present(unit)) then
@@ -872,15 +855,12 @@ contains
       end if
 
       ! compute the torque b x m for all atoms
-      allocate (m_cart(obj%a%na, 3))
-      allocate (torque(obj%a%na, 3))
-
       do ia = 1, obj%a%na
-         v_sph(:) = obj%a%m(ia, :)
-         b_cart(:) = -obj%a%b_pen(ia, :)
+         v_sph = obj%a%m(ia, :)
+         b_cart = -obj%a%b_pen(ia, :)
          m_cart(ia, :) = sph2cart(v_sph)
-         b_eff(:) = (b_cart(:) - (obj%alpha)*cross_product(b_cart, m_cart)/v_sph(1))/(1.0_rp + (obj%alpha)*(obj%alpha))
-         torque(ia, :) = cross_product(b_eff(:), m_cart(ia, :))
+         b_eff = (b_cart - obj%alpha*cross_product(b_cart, m_cart)/v_sph(1))/(1.0_rp + obj%alpha*obj%alpha)
+         torque(ia, :) = cross_product(b_eff, m_cart(ia, :))
       end do
 
       ! torque output is hard coded in fs^{-1}
@@ -888,7 +868,6 @@ contains
          (m_cart(ia, :), ia=1, obj%a%na), &
          (torque(ia, :)*e_ha/hbar, ia=1, obj%a%na)
 
-      deallocate (torque, m_cart)
    end subroutine write_vectors
 
 end module spin_dynamics_mod
