@@ -1,0 +1,202 @@
+{
+  "format": "TBKOSTER/Slater-Koster NRL parameter set",
+  "source_file": "miscellaneous/ga_par",
+  "header": {
+    "nrl": {
+      "type": "nrl",
+      "code": "NN00000",
+      "description": "Old style Overlap Parameters",
+      "name": "old"
+    },
+    "declared_n_atom_types": 1,
+    "cutoff": {
+      "r_0": 14.0,
+      "r_c": 16.5,
+      "r_l": 0.5,
+      "identity": "r_c = r_0 + 5*r_l"
+    },
+    "element": [
+      {
+        "name": "Gallium (Ga) -- sp parametrization",
+        "symbol": null,
+        "mass": 69.72,
+        "n_orbitals": 4,
+        "valence_occupancy": {
+          "s": 2.0,
+          "p": 1.0,
+          "d": 0.0
+        }
+      }
+    ]
+  },
+  "onsite": {
+    "lambda": 0.834520387851,
+    "s": {
+      "a": -0.480703078537,
+      "b1": 3.10370992055,
+      "b2": -7.2356618902,
+      "b3": 4.93814280391,
+      "b4": 0.991937506342
+    },
+    "p": {
+      "a": -3.87226349503,
+      "b1": 7.82696407082,
+      "b2": -5.30868910698,
+      "b3": 20.0,
+      "b4": 0.0
+    },
+    "d": {
+      "a": 0.0,
+      "b1": 0.0,
+      "b2": 20.0,
+      "b3": 0.0,
+      "b4": 0.0
+    }
+  },
+  "hopping": {
+    "ss_sigma": {
+      "e": -185.603281746,
+      "f": 85.8315424301,
+      "fbar": -12.9013136624,
+      "g": 1.14646380736
+    },
+    "sp_sigma": {
+      "e": -11.8051575089,
+      "f": 4.38630787555,
+      "fbar": -0.283606058836,
+      "g": 0.823762578509
+    },
+    "pp_sigma": {
+      "e": -14.8571497869,
+      "f": 1.60028077015,
+      "fbar": 0.389016371473,
+      "g": 0.965383199035
+    },
+    "pp_pi": {
+      "e": -4.77611012226,
+      "f": 2.56182685293,
+      "fbar": -0.836926128936,
+      "g": 1.09455051498
+    },
+    "sd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "pd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "pd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "dd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "dd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "dd_delta": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    }
+  },
+  "overlap": {
+    "ss_sigma": {
+      "e": 4.17531883829,
+      "f": 0.67552065541,
+      "fbar": -0.0852937275071,
+      "g": 0.865038513767
+    },
+    "sp_sigma": {
+      "e": -11.5466573393,
+      "f": 0.199180947016,
+      "fbar": -0.386671022785,
+      "g": 0.935512745139
+    },
+    "pp_sigma": {
+      "e": 36.3843753075,
+      "f": -5.47071620534,
+      "fbar": -1.30347184685,
+      "g": 0.935325413723
+    },
+    "pp_pi": {
+      "e": 0.307646364445,
+      "f": 0.915782969911,
+      "fbar": -0.0740488248498,
+      "g": 0.801571288259
+    },
+    "sd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "pd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "pd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "dd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "dd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    },
+    "dd_delta": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.0
+    }
+  },
+  "unused_parameter": {
+    "p_index_17": 0.0
+  },
+  "trailing_values_ignored_by_reader": [],
+  "reader_notes": {
+    "reader": "element_tb%read_file_nrl (src/element_tb.f90)",
+    "n_parameter_slots": 97,
+    "legacy_flag_column": "ignored (only the first value of each line is read)",
+    "ry_to_ha_conversion": {
+      "applied_to": [
+        "onsite.*.a..b4",
+        "hopping.*.e",
+        "hopping.*.f",
+        "hopping.*.fbar"
+      ],
+      "not_applied_to": [
+        "onsite.lambda",
+        "hopping.*.g",
+        "overlap.*"
+      ]
+    }
+  }
+}

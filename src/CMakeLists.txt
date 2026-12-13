@@ -134,6 +134,11 @@ set(fortran_stdlib_LIBRARIES "fortran_stdlib::fortran_stdlib")
 set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -DFORTRAN_STDLIB_FOUND")
 target_link_libraries(${PROJECT_NAME} PUBLIC ${fortran_stdlib_LIBRARIES})
 
+if(ENABLE_JSON_FORTRAN)
+  set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -DJSON_FORTRAN_FOUND")
+  target_link_libraries(${PROJECT_NAME} PUBLIC ${json_fortran_LIBRARIES})
+endif(ENABLE_JSON_FORTRAN)
+
 if(ENABLE_OPENMP)
   set(openmp_libraries OpenMP::OpenMP_Fortran)
 else(ENABLE_OPENMP)

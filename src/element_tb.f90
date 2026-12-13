@@ -179,10 +179,8 @@ contains
    !> Read object from formatted TB nrlconstantopoulos file
    subroutine read_file_nrl(obj)
       class(element_tb), intent(inout) :: obj
-      integer :: iostatus
-      logical :: isopen
-      character(len=7) :: type
       integer :: ie, ip
+      logical :: json_exists
 
       if (allocated(obj%nrl_type)) deallocate (obj%nrl_type)
       allocate (obj%nrl_type(obj%ne))
@@ -196,47 +194,16 @@ contains
       allocate (obj%r_l(obj%ne))
 
       do ie = 1, obj%ne
-         inquire (unit=10, opened=isopen)
-         if (isopen) then
-            write (error_unit, '(a)') 'element_tb%read_file_nrl() : Unit 10 is already open'
-            error stop
+#if defined(JSON_FORTRAN_FOUND)
+         inquire (file=trim(obj%filename(ie))//'.json', exist=json_exists)
+         if (json_exists) then
+            call read_parameter_file_json(obj, ie)
          else
-            open (unit=10, file=obj%filename(ie), action='read', iostat=iostatus, status='old')
-            if (iostatus /= 0) then
-               write (error_unit, *) 'element_tb%read_file_nrl(): file ', obj%filename(ie), ' not found'
-               error stop
-            end if
+            call read_parameter_file_text(obj, ie)
          end if
-
-         read (10, *) obj%nrl_type(ie)
-         read (10, *)
-         read (10, *)
-         read (10, *) obj%r_0(ie), obj%r_c(ie), obj%r_l(ie)
-         if (abs(obj%r_c(ie) - obj%r_0(ie) - 5*obj%r_l(ie)) > 0.00001_rp) then
-            write (error_unit, *) 'element_tb%read_file_nrl(): bad cut-off'
-            error stop
-         end if
-         read (10, *)
-         read (10, *)
-         read (10, *)
-         do ip = 1, np_max
-            read (10, *) obj%p(ie, ip)
-         end do
-
-         close (unit=10)
-
-         select case (trim(type))
-         case ('NN00000')
-            obj%nrl_type(ie) = 'old'
-         case ('NN00001')
-            obj%nrl_type(ie) = 'new'
-         case ('NN00002')
-            obj%nrl_type(ie) = 'cyr'
-         case ('power')
-            obj%nrl_type(ie) = 'pow'
-         case default
-            obj%nrl_type(ie) = 'cyr'
-         end select
+#else
+         call read_parameter_file_text(obj, ie)
+#endif
       end do
 
       obj%r_c_max = maxval(obj%r_c)
@@ -248,6 +215,129 @@ contains
       end do
 
    end subroutine read_file_nrl
+
+   !> Read a parameter file in the legacy text format
+   subroutine read_parameter_file_text(obj, ie)
+      class(element_tb), intent(inout) :: obj
+      integer, intent(in) :: ie
+      integer :: iostatus, ip
+      logical :: isopen
+      character(len=7) :: type
+
+      inquire (unit=10, opened=isopen)
+      if (isopen) then
+         write (error_unit, '(a)') 'element_tb%read_file_nrl() : Unit 10 is already open'
+         error stop
+      else
+         open (unit=10, file=obj%filename(ie), action='read', iostat=iostatus, status='old')
+         if (iostatus /= 0) then
+            write (error_unit, *) 'element_tb%read_file_nrl(): file ', obj%filename(ie), ' not found'
+            error stop
+         end if
+      end if
+
+      read (10, *) obj%nrl_type(ie)
+      read (10, *)
+      read (10, *)
+      read (10, *) obj%r_0(ie), obj%r_c(ie), obj%r_l(ie)
+      if (abs(obj%r_c(ie) - obj%r_0(ie) - 5*obj%r_l(ie)) > 0.00001_rp) then
+         write (error_unit, *) 'element_tb%read_file_nrl(): bad cut-off'
+         error stop
+      end if
+      read (10, *)
+      read (10, *)
+      read (10, *)
+      do ip = 1, np_max
+         read (10, *) obj%p(ie, ip)
+      end do
+
+      close (unit=10)
+
+      select case (trim(type))
+      case ('NN00000')
+         obj%nrl_type(ie) = 'old'
+      case ('NN00001')
+         obj%nrl_type(ie) = 'new'
+      case ('NN00002')
+         obj%nrl_type(ie) = 'cyr'
+      case ('power')
+         obj%nrl_type(ie) = 'pow'
+      case default
+         obj%nrl_type(ie) = 'cyr'
+      end select
+   end subroutine read_parameter_file_text
+
+#if defined(JSON_FORTRAN_FOUND)
+   !> Read a parameter file in the JSON format
+   subroutine read_parameter_file_json(obj, ie)
+      use json_module, only: json_file, json_rk
+      class(element_tb), intent(inout) :: obj
+      integer, intent(in) :: ie
+      type(json_file) :: json
+      real(json_rk) :: value
+      logical :: found
+      integer :: i, j, l, base
+      character(len=:), allocatable :: path
+      character(len=*), parameter :: orbitals(3) = [character(len=1) :: 's', 'p', 'd']
+      character(len=*), parameter :: coefficients(5) = [character(len=2) :: &
+         'a', 'b1', 'b2', 'b3', 'b4']
+      character(len=*), parameter :: bonds(10) = [character(len=8) :: &
+         'ss_sigma', 'sp_sigma', 'pp_sigma', 'pp_pi', 'sd_sigma', &
+         'pd_sigma', 'pd_pi', 'dd_sigma', 'dd_pi', 'dd_delta']
+      character(len=*), parameter :: keys(4) = [character(len=4) :: 'e', 'f', 'fbar', 'g']
+
+      call json%load(filename=trim(obj%filename(ie))//'.json')
+      if (json%failed()) then
+         call json%print_error_message()
+         error stop 'element_tb%read_parameter_file_json(): cannot read JSON file'
+      end if
+
+      call json%get('header.cutoff.r_0', value, found)
+      if (.not. found) error stop 'element_tb%read_parameter_file_json(): missing r_0'
+      obj%r_0(ie) = value
+      call json%get('header.cutoff.r_c', value, found)
+      if (.not. found) error stop 'element_tb%read_parameter_file_json(): missing r_c'
+      obj%r_c(ie) = value
+      call json%get('header.cutoff.r_l', value, found)
+      if (.not. found) error stop 'element_tb%read_parameter_file_json(): missing r_l'
+      obj%r_l(ie) = value
+
+      ! The legacy reader ignores the file's code and effectively falls back
+      ! to 'cyr'; mirror that so both readers produce identical results.
+      obj%nrl_type(ie) = 'cyr'
+
+      call json%get('onsite.lambda', value, found)
+      if (found) obj%p(ie, 1) = value
+      do l = 1, 3
+         base = 2 + 5*(l - 1)
+         do j = 1, 5
+            path = 'onsite.'//orbitals(l)//'.'//trim(coefficients(j))
+            call json%get(path, value, found)
+            if (.not. found) error stop 'element_tb%read_parameter_file_json(): missing '//path
+            obj%p(ie, base + j - 1) = value
+         end do
+      end do
+      call json%get('unused_parameter.p_index_17', value, found)
+      if (found) obj%p(ie, 17) = value
+
+      do i = 1, 10
+         do j = 1, 4
+            path = 'hopping.'//trim(bonds(i))//'.'//trim(keys(j))
+            call json%get(path, value, found)
+            if (.not. found) error stop 'element_tb%read_parameter_file_json(): missing '//path
+            obj%p(ie, 18 + 4*(i - 1) + j - 1) = value
+
+            path = 'overlap.'//trim(bonds(i))//'.'//trim(keys(j))
+            call json%get(path, value, found)
+            if (.not. found) error stop 'element_tb%read_parameter_file_json(): missing '//path
+            obj%p(ie, 58 + 4*(i - 1) + j - 1) = value
+         end do
+      end do
+
+      call json%destroy()
+   end subroutine read_parameter_file_json
+#endif
+
 
    !> Read object in text format from file (default: 'in_element_tb.txt')
    subroutine read_txt(obj, file)

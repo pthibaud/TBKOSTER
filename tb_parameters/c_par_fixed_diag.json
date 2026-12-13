@@ -1,0 +1,202 @@
+{
+  "format": "TBKOSTER/Slater-Koster NRL parameter set",
+  "source_file": "c_par_fixed_diag",
+  "header": {
+    "nrl": {
+      "type": "nrl",
+      "code": "NN00001",
+      "description": "New style Overlap Parameters",
+      "name": "new"
+    },
+    "declared_n_atom_types": 1,
+    "cutoff": {
+      "r_0": 8.0,
+      "r_c": 10.5,
+      "r_l": 0.5,
+      "identity": "r_c = r_0 + 5*r_l"
+    },
+    "element": [
+      {
+        "name": "Carbon",
+        "symbol": "C",
+        "mass": 12.01,
+        "n_orbitals": 4,
+        "valence_occupancy": {
+          "s": 2.0,
+          "p": 2.0,
+          "d": 0.0
+        }
+      }
+    ]
+  },
+  "onsite": {
+    "lambda": 1.0,
+    "s": {
+      "a": -0.1730650867586846,
+      "b1": 0.0,
+      "b2": 0.0,
+      "b3": 0.0,
+      "b4": 0.0
+    },
+    "p": {
+      "a": 0.5743487062794023,
+      "b1": 0.0,
+      "b2": 0.0,
+      "b3": 0.0,
+      "b4": 0.0
+    },
+    "d": {
+      "a": 10.0,
+      "b1": 0.0,
+      "b2": 0.0,
+      "b3": 0.0,
+      "b4": 0.0
+    }
+  },
+  "hopping": {
+    "ss_sigma": {
+      "e": 74.0837449667,
+      "f": -18.3225697598,
+      "fbar": -12.5253007169,
+      "g": 1.41100521808
+    },
+    "sp_sigma": {
+      "e": -7.91729557666,
+      "f": 3.6163510241,
+      "fbar": 1.04167157135,
+      "g": 1.16878908431
+    },
+    "pp_sigma": {
+      "e": -5.70169338991,
+      "f": 1.0450894823,
+      "fbar": 1.50627315049,
+      "g": 1.13627440135
+    },
+    "pp_pi": {
+      "e": 24.9104111573,
+      "f": -5.06036525295,
+      "fbar": -3.68443868551,
+      "g": 1.36548919302
+    },
+    "sd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.07724718337
+    },
+    "pd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.903111837592
+    },
+    "pd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.3451872994
+    },
+    "dd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.33988412657
+    },
+    "dd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.53977787963
+    },
+    "dd_delta": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.65786167409
+    }
+  },
+  "overlap": {
+    "ss_sigma": {
+      "e": 0.181251498787,
+      "f": 1.56010486948,
+      "fbar": -0.308751658739,
+      "g": 1.13700564649
+    },
+    "sp_sigma": {
+      "e": 1.85250642463,
+      "f": -2.50183774417,
+      "fbar": 0.178540723033,
+      "g": 1.12900344616
+    },
+    "pp_sigma": {
+      "e": -1.29666913067,
+      "f": 0.282706600192,
+      "fbar": -0.0222342355534,
+      "g": 0.761776906882
+    },
+    "pp_pi": {
+      "e": 0.740924069246,
+      "f": -0.0731026385567,
+      "fbar": 0.0166940771958,
+      "g": 1.02148246334
+    },
+    "sd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.54937449655
+    },
+    "pd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.09752021094
+    },
+    "pd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.24614008585
+    },
+    "dd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.14509843935
+    },
+    "dd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.71566970149
+    },
+    "dd_delta": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 1.74013848782
+    }
+  },
+  "unused_parameter": {
+    "p_index_17": 10.0
+  },
+  "trailing_values_ignored_by_reader": [],
+  "reader_notes": {
+    "reader": "element_tb%read_file_nrl (src/element_tb.f90)",
+    "n_parameter_slots": 97,
+    "legacy_flag_column": "ignored (only the first value of each line is read)",
+    "ry_to_ha_conversion": {
+      "applied_to": [
+        "onsite.*.a..b4",
+        "hopping.*.e",
+        "hopping.*.f",
+        "hopping.*.fbar"
+      ],
+      "not_applied_to": [
+        "onsite.lambda",
+        "hopping.*.g",
+        "overlap.*"
+      ]
+    }
+  }
+}

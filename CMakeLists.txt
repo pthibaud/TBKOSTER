@@ -18,6 +18,7 @@ endmacro(opt)
 opt(DOXYGEN "Enable Doxygen engine for source documentation" OFF)
 opt(FLUSH "Enable manually flush files" ON)
 opt(LATEX "Enable LaTeX engine for documentation" OFF)
+opt(JSON_FORTRAN "Enable json-fortran" ON)
 opt(OPENMP "Enable OpenMP support" OFF)
 opt(TESTS "Enable tests" OFF)
 
@@ -61,6 +62,25 @@ set(CMAKE_VERBOSE_MAKEFILE off)
 # fortran-lang stdlib https://github.com/fortran-lang/stdlib
 find_package("fortran_stdlib" REQUIRED)
 list(APPEND CONFIG_OPTIONS "FORTRAN_STDLIB")
+
+# json-fortran https://github.com/jacobwilliams/json-fortran
+if(ENABLE_JSON_FORTRAN)
+  find_package(jsonfortran-${CMAKE_Fortran_COMPILER_ID} CONFIG QUIET)
+  if(NOT TARGET jsonfortran::jsonfortran-static AND NOT TARGET jsonfortran::jsonfortran)
+    include(FetchContent)
+    set(JSONFORTRAN_ENABLE_TESTS OFF CACHE BOOL "Disable json-fortran tests")
+    FetchContent_Declare(jsonfortran
+      GIT_REPOSITORY https://github.com/jacobwilliams/json-fortran
+      GIT_TAG 10.0.0)
+    FetchContent_MakeAvailable(jsonfortran)
+  endif()
+  if(TARGET jsonfortran::jsonfortran-static)
+    set(json_fortran_LIBRARIES jsonfortran::jsonfortran-static)
+  else()
+    set(json_fortran_LIBRARIES jsonfortran::jsonfortran)
+  endif()
+  list(APPEND CONFIG_OPTIONS "JSON_FORTRAN")
+endif(ENABLE_JSON_FORTRAN)
 
 # add the directory of the sources
 add_subdirectory(src)

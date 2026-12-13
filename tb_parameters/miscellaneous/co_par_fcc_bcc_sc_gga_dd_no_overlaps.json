@@ -1,0 +1,202 @@
+{
+  "format": "TBKOSTER/Slater-Koster NRL parameter set",
+  "source_file": "miscellaneous/co_par_fcc_bcc_sc_gga_dd_no_overlaps",
+  "header": {
+    "nrl": {
+      "type": "nrl",
+      "code": "NN00002",
+      "description": "Cyrille style onsite parameters",
+      "name": "cyr"
+    },
+    "declared_n_atom_types": 1,
+    "cutoff": {
+      "r_0": 14.0,
+      "r_c": 16.5,
+      "r_l": 0.5,
+      "identity": "r_c = r_0 + 5*r_l"
+    },
+    "element": [
+      {
+        "name": "Cobalt",
+        "symbol": "Co",
+        "mass": 58.93,
+        "n_orbitals": 9,
+        "valence_occupancy": {
+          "s": 0.0,
+          "p": 0.0,
+          "d": 8.3
+        }
+      }
+    ]
+  },
+  "onsite": {
+    "lambda": 1.313611734727007,
+    "s": {
+      "a": 0.0,
+      "b1": 0.0,
+      "b2": 0.0,
+      "b3": 0.0,
+      "b4": 0.0
+    },
+    "p": {
+      "a": 0.0,
+      "b1": 0.0,
+      "b2": 0.0,
+      "b3": 0.0,
+      "b4": 0.0
+    },
+    "d": {
+      "a": 0.0,
+      "b1": 0.0,
+      "b2": 0.0,
+      "b3": 0.0,
+      "b4": 0.0
+    }
+  },
+  "hopping": {
+    "ss_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "sp_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pp_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pp_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "sd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "dd_sigma": {
+      "e": -2.458547456422985,
+      "f": 0.01087610190573518,
+      "fbar": 0.0,
+      "g": 0.9342703682952432
+    },
+    "dd_pi": {
+      "e": 3.634090181507623,
+      "f": 0.01825887507711331,
+      "fbar": 0.0,
+      "g": 1.02633039557483
+    },
+    "dd_delta": {
+      "e": -0.9617889345552431,
+      "f": 0.1212972466179572,
+      "fbar": 0.0,
+      "g": 0.9635798352938033
+    }
+  },
+  "overlap": {
+    "ss_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "sp_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pp_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pp_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "sd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "pd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "dd_sigma": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "dd_pi": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    },
+    "dd_delta": {
+      "e": 0.0,
+      "f": 0.0,
+      "fbar": 0.0,
+      "g": 0.0
+    }
+  },
+  "unused_parameter": {
+    "p_index_17": 0.0
+  },
+  "trailing_values_ignored_by_reader": [],
+  "reader_notes": {
+    "reader": "element_tb%read_file_nrl (src/element_tb.f90)",
+    "n_parameter_slots": 97,
+    "legacy_flag_column": "ignored (only the first value of each line is read)",
+    "ry_to_ha_conversion": {
+      "applied_to": [
+        "onsite.*.a..b4",
+        "hopping.*.e",
+        "hopping.*.f",
+        "hopping.*.fbar"
+      ],
+      "not_applied_to": [
+        "onsite.lambda",
+        "hopping.*.g",
+        "overlap.*"
+      ]
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "format": "TBKOSTER/Slater-Koster NRL parameter set",
+  "source_file": "miscellaneous/fe_cohen_par",
+  "header": {
+    "nrl": {
+      "type": "nrl",
+      "code": "NN00000",
+      "description": "Old style Overlap Parameters",
+      "name": "old"
+    },
+    "declared_n_atom_types": 1,
+    "cutoff": {
+      "r_0": 14.0,
+      "r_c": 16.5,
+      "r_l": 0.5,
+      "identity": "r_c = r_0 + 5*r_l"
+    },
+    "element": [
+      {
+        "name": "Fe -- fcc, bcc, sc: High pressure paramagnetic  -- 15 Jul 2005",
+        "symbol": null,
+        "mass": 55.85,
+        "n_orbitals": 9,
+        "valence_occupancy": {
+          "s": 2.0,
+          "p": 0.0,
+          "d": 6.0
+        }
+      }
+    ]
+  },
+  "onsite": {
+    "lambda": 1.367103,
+    "s": {
+      "a": 0.208019,
+      "b1": 26.711692,
+      "b2": -1186.424819,
+      "b3": 19377.2874,
+      "b4": 0.634964
+    },
+    "p": {
+      "a": -0.381474,
+      "b1": 383.275674,
+      "b2": -6037.591544,
+      "b3": 0.049371,
+      "b4": 0.942428
+    },
+    "d": {
+      "a": 41.779792,
+      "b1": -157.51373,
+      "b2": 0.049371,
+      "b3": 0.942428,
+      "b4": 41.779792
+    }
+  },
+  "hopping": {
+    "ss_sigma": {
+      "e": 10.046735,
+      "f": -3.314482,
+      "fbar": 0.0,
+      "g": 0.950642
+    },
+    "sp_sigma": {
+      "e": -9.121895,
+      "f": 2.646746,
+      "fbar": 0.0,
+      "g": 0.879559
+    },
+    "pp_sigma": {
+      "e": -8.194909,
+      "f": 2.140112,
+      "fbar": 0.0,
+      "g": 0.799513
+    },
+    "pp_pi": {
+      "e": 29.755033,
+      "f": -7.899203,
+      "fbar": 0.0,
+      "g": 1.101589
+    },
+    "sd_sigma": {
+      "e": -0.099311,
+      "f": -0.330864,
+      "fbar": 0.0,
+      "g": 0.87188
+    },
+    "pd_sigma": {
+      "e": -0.393075,
+      "f": -0.045683,
+      "fbar": 0.0,
+      "g": 0.733304
+    },
+    "pd_pi": {
+      "e": 0.076701,
+      "f": 0.477507,
+      "fbar": 0.0,
+      "g": 0.947377
+    },
+    "dd_sigma": {
+      "e": -3.488772,
+      "f": 0.167538,
+      "fbar": 0.0,
+      "g": 0.935341
+    },
+    "dd_pi": {
+      "e": 2.932307,
+      "f": 0.100075,
+      "fbar": 0.0,
+      "g": 0.993164
+    },
+    "dd_delta": {
+      "e": 44.341102,
+      "f": -14.225885,
+      "fbar": 0.0,
+      "g": 1.293073
+    }
+  },
+  "overlap": {
+    "ss_sigma": {
+      "e": -220.204447,
+      "f": 77.397688,
+      "fbar": 0.0,
+      "g": 1.249979
+    },
+    "sp_sigma": {
+      "e": 36.12199,
+      "f": -14.326311,
+      "fbar": 0.0,
+      "g": 1.040504
+    },
+    "pp_sigma": {
+      "e": 30.690249,
+      "f": -10.171154,
+      "fbar": 0.0,
+      "g": 0.970604
+    },
+    "pp_pi": {
+      "e": 0.468147,
+      "f": 1.431828,
+      "fbar": 0.0,
+      "g": 0.947117
+    },
+    "sd_sigma": {
+      "e": 1.471698,
+      "f": -0.223615,
+      "fbar": 0.0,
+      "g": 0.757613
+    },
+    "pd_sigma": {
+      "e": -50.506488,
+      "f": 13.585188,
+      "fbar": 0.0,
+      "g": 1.107919
+    },
+    "pd_pi": {
+      "e": -3.374858,
+      "f": 0.096065,
+      "fbar": 0.0,
+      "g": 0.978902
+    },
+    "dd_sigma": {
+      "e": -1.297096,
+      "f": 0.410295,
+      "fbar": 0.0,
+      "g": 0.84008
+    },
+    "dd_pi": {
+      "e": -5.62791,
+      "f": 0.940892,
+      "fbar": 0.0,
+      "g": 1.070541
+    },
+    "dd_delta": {
+      "e": 114.130124,
+      "f": -27.573975,
+      "fbar": 0.0,
+      "g": 1.262655
+    }
+  },
+  "unused_parameter": {
+    "p_index_17": -157.51373
+  },
+  "trailing_values_ignored_by_reader": [],
+  "reader_notes": {
+    "reader": "element_tb%read_file_nrl (src/element_tb.f90)",
+    "n_parameter_slots": 97,
+    "legacy_flag_column": "ignored (only the first value of each line is read)",
+    "ry_to_ha_conversion": {
+      "applied_to": [
+        "onsite.*.a..b4",
+        "hopping.*.e",
+        "hopping.*.f",
+        "hopping.*.fbar"
+      ],
+      "not_applied_to": [
+        "onsite.lambda",
+        "hopping.*.g",
+        "overlap.*"
+      ]
+    }
+  }
+}
