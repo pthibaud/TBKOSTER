@@ -94,7 +94,7 @@ contains
       real(rp) :: Btemp
       logical :: file_existence, isopen
 
-      if (.not. allocated(B)) allocate (B(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max))
+      allocate (B(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max))
       B = 0.0_rp
       select case (obj%e_tb%tb_type)
       case ('nrl')
@@ -178,7 +178,7 @@ contains
          read (10, *)
          read (10, *) norb
          read (10, *) ncase
-         if (.not. allocated(weight)) allocate (weight(ncase))
+         allocate (weight(ncase))
          read (10, *) (weight(icase), icase=1, ncase)
          write (*, *) 'start reading hr.dat'
          do icase = 1, ncase
@@ -198,7 +198,6 @@ contains
             end do
          end do
          write (*, *) 'end reading hr.dat'
-         if (allocated(weight)) deallocate (weight)
          close (unit=10)
 
 
@@ -240,10 +239,9 @@ contains
 
       integer :: ia1, ia2, in, ie1, ie2, io1, io2, lbeta, ix, step
 
-      if (.not. allocated(d_B)) allocate (d_B(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max, 3))
+      allocate (d_B(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max, 3))
 
-      d_Btemp = 0.0_rp; Overlap = 0.0_rp; d_Overlap = 0.0_rp; d_Overlaptemp = 0.0_rp
-      d_B = 0.0_rp; I_Overlap = 0.0_rp; d_I_Overlap = 0.0_rp; d_I_Overlaptemp = 0.0_rp
+      d_B = 0.0_rp
 
       ! For the hopping matrix elements
       do ia1 = 1, obj%na
@@ -381,7 +379,7 @@ contains
       real(rp) :: Overlap(10), I_Overlap(10)
       integer :: ia1, ia2, in, ie1, ie2, io1, io2, lbeta, step
 
-      if (.not. allocated(S)) allocate (S(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max))
+      allocate (S(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max))
       select case (obj%e_tb%tb_type)
       case ('nrl')
 
@@ -483,10 +481,9 @@ contains
 
       integer :: ia1, ia2, in, ie1, ie2, io1, io2, lbeta, ix, step
 
-      if (.not. allocated(d_S)) allocate (d_S(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max, 3))
+      allocate (d_S(obj%na, 0:obj%nn_max, obj%e%no_max, obj%e%no_max, 3))
 
-      d_Stemp = 0.0_rp; Overlap = 0.0_rp; d_Overlap = 0.0_rp; d_Overlaptemp = 0.0_rp
-      d_S = 0.0_rp; I_Overlap = 0.0_rp; d_I_Overlap = 0.0_rp; d_I_Overlaptemp = 0.0_rp
+      d_S = 0.0_rp
 
       do ia1 = 1, obj%na
          ie1 = obj%ia2ie(ia1)
@@ -673,7 +670,7 @@ contains
       real(rp) :: rho, r, r_0, r_l, f_cut, en_intra_s, en_intra_p, en_intra_d
       integer  :: ia1, ia2, in, ie1, ie2, io
 
-      if (.not. allocated(en_intra)) allocate (en_intra(obj%na, obj%e%no_max))
+      allocate (en_intra(obj%na, obj%e%no_max))
       en_intra = 0.0_rp
 
       do ia1 = 1, obj%na
@@ -716,9 +713,9 @@ contains
       ! OUTPUT
       real(rp), dimension(obj%na, obj%e%no_max, 3) :: d_en_intra
       ! LOCAL
-      real(rp) :: rho, r, r_0, r_l, f_cut, d_en_intra_s, d_en_intra_p, d_en_intra_d, t1, t2
+      real(rp) :: rho, r, r_0, r_l, f_cut, d_en_intra_s, d_en_intra_p, d_en_intra_d, t1
       real(rp), dimension(3) :: rr
-      integer  :: ia1, ia2, in, ie1, ie2, io, ix
+      integer  :: ia1, ia2, in, ie1, ie2, io
 
       d_en_intra = 0.0_rp
 
@@ -737,25 +734,22 @@ contains
 
             t1 = (obj%e_tb%p(ie2, 1))**2
             rho = rho + f_cut*exp(-t1*r)
-            t2 = f_cut*exp(-t1*r)*(t1 + (1._rp - f_cut)/r_l)
          end do
 
-         do ix = 1, 3
-            d_en_intra_s = d_onsite(obj%e_tb%p(ie1, 2), obj%e_tb%p(ie1, 3), &
-                                    obj%e_tb%p(ie1, 4), obj%e_tb%p(ie1, 5), obj%e_tb%p(ie1, 6), rho)
-            d_en_intra_p = d_onsite(obj%e_tb%p(ie1, 7), obj%e_tb%p(ie1, 8), &
-                                    obj%e_tb%p(ie1, 9), obj%e_tb%p(ie1, 10), obj%e_tb%p(ie1, 11), rho)
-            d_en_intra_d = d_onsite(obj%e_tb%p(ie1, 12), obj%e_tb%p(ie1, 13), &
-                                    obj%e_tb%p(ie1, 14), obj%e_tb%p(ie1, 15), obj%e_tb%p(ie1, 16), rho)
-            do io = 1, obj%e%no(ie1)
-               if (obj%e%o(ie1, io) == 1) then
-                  d_en_intra(ia1, io, ix) = d_en_intra_s
-               elseif (obj%e%o(ie1, io) >= 2 .and. obj%e%o(ie1, io) <= 4) then
-                  d_en_intra(ia1, io, ix) = d_en_intra_p
-               elseif (obj%e%o(ie1, io) >= 5 .and. obj%e%o(ie1, io) <= 9) then
-                  d_en_intra(ia1, io, ix) = d_en_intra_d
-               end if
-            end do
+         d_en_intra_s = d_onsite(obj%e_tb%p(ie1, 2), obj%e_tb%p(ie1, 3), &
+                                 obj%e_tb%p(ie1, 4), obj%e_tb%p(ie1, 5), obj%e_tb%p(ie1, 6), rho)
+         d_en_intra_p = d_onsite(obj%e_tb%p(ie1, 7), obj%e_tb%p(ie1, 8), &
+                                 obj%e_tb%p(ie1, 9), obj%e_tb%p(ie1, 10), obj%e_tb%p(ie1, 11), rho)
+         d_en_intra_d = d_onsite(obj%e_tb%p(ie1, 12), obj%e_tb%p(ie1, 13), &
+                                 obj%e_tb%p(ie1, 14), obj%e_tb%p(ie1, 15), obj%e_tb%p(ie1, 16), rho)
+         do io = 1, obj%e%no(ie1)
+            if (obj%e%o(ie1, io) == 1) then
+               d_en_intra(ia1, io, :) = d_en_intra_s
+            elseif (obj%e%o(ie1, io) >= 2 .and. obj%e%o(ie1, io) <= 4) then
+               d_en_intra(ia1, io, :) = d_en_intra_p
+            elseif (obj%e%o(ie1, io) >= 5 .and. obj%e%o(ie1, io) <= 9) then
+               d_en_intra(ia1, io, :) = d_en_intra_d
+            end if
          end do
       end do
    end function build_d_en_intra
