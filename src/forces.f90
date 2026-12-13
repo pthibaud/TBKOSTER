@@ -189,47 +189,37 @@ contains
    subroutine calculate_forces(obj)
       class(forces), intent(inout) :: obj
       integer :: ik, isl
+      ! K-independent kernel data, built once for all k-points
+      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3) :: d_B, d_S
+      real(rp), dimension(obj%a_tb%na, obj%a_tb%nn_max) :: t2_cache, r_cache
+      complex(rp), dimension(obj%a_tb%na, 3, obj%a_tb%ns) :: delta_v_ov
+
+      call prepare_force_kernel(obj, d_B, d_S, t2_cache, r_cache, delta_v_ov)
 
       ! loops on kpoints and spin index
       ! Atomic forces in obj%f_at are accumulated with these loops
       do ik = 1, obj%scf%k%nx
          do isl = 1, obj%a_tb%nsl
-            call obj%calculate_forces_per_point(ik, isl)
+            call calculate_forces_kernel(obj, ik, isl, d_B, d_S, t2_cache, r_cache, delta_v_ov)
          end do
       end do
 
    end subroutine calculate_forces
 
-   !> Compute the atomic forces of a given k-point and spin state
-   subroutine calculate_forces_per_point(obj, ik, isl)
-      ! INPUT
-      class(forces), intent(inout) :: obj ! object where the forces are
-      integer, intent(in) :: ik, isl
+   !> Build the k-independent quantities used by the force k-loop
+   subroutine prepare_force_kernel(obj, d_B, d_S, t2_cache, r_cache, delta_v_ov)
+      class(forces), intent(in) :: obj
+      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3), intent(out) :: d_B, d_S
+      real(rp), dimension(obj%a_tb%na, obj%a_tb%nn_max), intent(out) :: t2_cache, r_cache
+      complex(rp), dimension(obj%a_tb%na, 3, obj%a_tb%ns), intent(out) :: delta_v_ov
       ! LOCAL
-      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3) :: d_B ! Derivative of the hopping matrix
-      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3) :: d_S ! Derivative of the overlap matrix
-      real(rp), dimension(obj%a_tb%na, obj%e_tb%no_max, 3) :: d_en_intra ! Diagonal part of the Hamiltonian calculated using the NRL SK
-
-      real(rp) :: ff ! dummy variable to save the forces before saving it in f_at
-      real(rp) :: hdvov ! half the delta_v_ov
-      real(rp) :: d_rho, r, r_0, r_l, f_cut, t1, t2, rr(3)
-
-      complex(rp), dimension(obj%a_tb%na, obj%a_tb%nn_max, obj%a_tb%nsp) :: c_k
-      complex(rp), dimension(2, obj%scf%h%nh, obj%scf%h%nh) :: rhodens
-      complex(rp), dimension(obj%scf%h%nh, obj%scf%h%nh, 3, obj%a_tb%na) :: d_B_k, d_S_k ! Projections in k-space
-      complex(rp), dimension(obj%a_tb%na, 3, obj%a_tb%ns) :: delta_v_ov
-
-      integer :: ia1, ia2, io, ie1, ie2, ix, nn, ia2prev, ispin ! various indices
-      integer, dimension(obj%e_tb%no_max) :: imat, jmat, imat_spin, jmat_spin ! Matrix index
+      real(rp), dimension(obj%a_tb%na, obj%e_tb%no_max, 3) :: d_en_intra
+      integer :: ia1, ia2, ie1, ie2, io, ix, nn
+      real(rp) :: r, r_0, r_l, f_cut, t1, rr(3)
 
       d_B = obj%a_tb%build_d_b_r() ! calculate the derivative of the hopping matrix
       d_S = obj%a_tb%build_d_s_r() ! calculate the derivative of the overlap matrix
       d_en_intra = obj%a_tb%build_d_en_intra() ! calculate the diagonal elements of the Hamiltonian
-
-      c_k = obj%a_tb%build_c_k(obj%scf%k%x(ik, :)) ! calculate the c_k in order to calculate
-      ! the projection of d_B and d_S into the k-space
-
-      rhodens = obj%build_forces_rho_per_point(ik, isl) ! calculating both \rho and \rho^{\epsilon}
 
       ! putting together the d_B and its diagonal terms
       do ix = 1, 3
@@ -241,11 +231,66 @@ contains
          end do
       end do
 
+      delta_v_ov = obj%scf%h%delta_v_lcn + obj%scf%h%delta_v_pen ! self-consistence
+
+      do ia1 = 1, obj%a_tb%na
+         ie1 = obj%a_tb%ia2ie(ia1)
+         do nn = 1, obj%a_tb%nn(ia1)
+            ia2 = obj%a_tb%ian2ia(ia1, nn)
+            ie2 = obj%a_tb%ia2ie(ia2)
+            rr(:) = obj%a_tb%rn(ia1, nn, :)
+            r = norm2(rr(:))
+            r_cache(ia1, nn) = r
+            r_0 = (obj%e_tb%r_0(ie2) + obj%e_tb%r_0(ie1))/2._rp
+            r_l = (obj%e_tb%r_l(ie2) + obj%e_tb%r_l(ie1))/2._rp
+            f_cut = fermi_function(r - r_0, 1._rp/r_l)
+            t1 = ((obj%e_tb%p(ie2, 1) + obj%e_tb%p(ie1, 1))/2)**2
+            t2_cache(ia1, nn) = f_cut*exp(-t1*r)*(t1 + (1._rp - f_cut)/r_l)
+         end do
+      end do
+   end subroutine prepare_force_kernel
+
+   !> Compute the atomic forces of a given k-point and spin state
+   subroutine calculate_forces_per_point(obj, ik, isl)
+      class(forces), intent(inout) :: obj
+      integer, intent(in) :: ik, isl
+      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3) :: d_B, d_S
+      real(rp), dimension(obj%a_tb%na, obj%a_tb%nn_max) :: t2_cache, r_cache
+      complex(rp), dimension(obj%a_tb%na, 3, obj%a_tb%ns) :: delta_v_ov
+
+      call prepare_force_kernel(obj, d_B, d_S, t2_cache, r_cache, delta_v_ov)
+      call calculate_forces_kernel(obj, ik, isl, d_B, d_S, t2_cache, r_cache, delta_v_ov)
+   end subroutine calculate_forces_per_point
+
+   subroutine calculate_forces_kernel(obj, ik, isl, d_B, d_S, t2_cache, r_cache, delta_v_ov)
+      ! INPUT
+      class(forces), intent(inout) :: obj ! object where the forces are
+      integer, intent(in) :: ik, isl
+      ! LOCAL
+      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3), intent(in) :: d_B ! Derivative of the hopping matrix
+      real(rp), dimension(obj%a_tb%na, 0:obj%a_tb%nn_max, obj%e_tb%no_max, obj%e_tb%no_max, 3), intent(in) :: d_S ! Derivative of the overlap matrix
+      real(rp), dimension(obj%a_tb%na, obj%a_tb%nn_max), intent(in) :: t2_cache, r_cache
+      complex(rp), dimension(obj%a_tb%na, 3, obj%a_tb%ns), intent(in) :: delta_v_ov
+
+      real(rp) :: ff ! dummy variable to save the forces before saving it in f_at
+      real(rp) :: hdvov ! half the delta_v_ov
+      real(rp) :: d_rho, t2
+
+      complex(rp), dimension(obj%a_tb%na, obj%a_tb%nn_max, obj%a_tb%nsp) :: c_k
+      complex(rp), dimension(2, obj%scf%h%nh, obj%scf%h%nh) :: rhodens
+      complex(rp), dimension(obj%scf%h%nh, obj%scf%h%nh, 3, obj%a_tb%na) :: d_B_k, d_S_k ! Projections in k-space
+
+      integer :: ia1, ia2, io, ie1, ie2, ix, nn, ia2prev, ispin ! various indices
+      integer, dimension(obj%e_tb%no_max) :: imat, jmat, imat_spin, jmat_spin ! Matrix index
+
+      c_k = obj%a_tb%build_c_k(obj%scf%k%x(ik, :)) ! calculate the c_k in order to calculate
+      ! the projection of d_B and d_S into the k-space
+
+      rhodens = obj%build_forces_rho_per_point(ik, isl) ! calculating both \rho and \rho^{\epsilon}
+
       ! projections in the k-space
       d_B_k = obj%scf%h%build_d_projection_k(d_B, c_k)
       d_S_k = obj%scf%h%build_d_projection_k(d_S, c_k)
-
-      delta_v_ov = obj%scf%h%delta_v_lcn + obj%scf%h%delta_v_pen ! self-consistence
 
       ! Calculating the components of the forces f_at(1:na,1:3)
       select case (obj%a_tb%ns)
@@ -296,16 +341,8 @@ contains
                   ia2 = obj%a_tb%ian2ia(ia1, nn)
                   ie2 = obj%a_tb%ia2ie(ia2)
                   jmat(:) = obj%scf%h%iaos2ih(ia2, :, 1)
-                  rr(:) = obj%a_tb%rn(ia1, nn, :)
-                  r = norm2(rr(:))
-                  r_0 = (obj%e_tb%r_0(ie2) + obj%e_tb%r_0(ie1))/2._rp
-                  r_l = (obj%e_tb%r_l(ie2) + obj%e_tb%r_l(ie1))/2._rp
-                  f_cut = fermi_function(r - r_0, 1._rp/r_l)
-
-                  t1 = ((obj%e_tb%p(ie2, 1) + obj%e_tb%p(ie1, 1))/2)**2
-                  t2 = f_cut*exp(-t1*r)*(t1 + (1._rp - f_cut)/r_l)
-
-                  d_rho = (rr(ix)/r)*t2
+                  t2 = t2_cache(ia1, nn)
+                  d_rho = (obj%a_tb%rn(ia1, nn, ix)/r_cache(ia1, nn))*t2
 
                   do io = 1, obj%e_tb%no(ie2)
                      obj%f_at(ia1, ix) = obj%f_at(ia1, ix) - d_rho*(d_B(ia1, 0, io, io, ix)*rhodens(1, imat(io), imat(io)) + &
@@ -365,16 +402,8 @@ contains
                      ie2 = obj%a_tb%ia2ie(ia2)
                      imat_spin(:) = obj%scf%h%iaos2ih(ia1, :, ispin)
                      jmat_spin(:) = obj%scf%h%iaos2ih(ia2, :, ispin)
-                     rr(:) = obj%a_tb%rn(ia1, nn, :)
-                     r = norm2(rr(:))
-                     r_0 = (obj%e_tb%r_0(ie2) + obj%e_tb%r_0(ie1))/2._rp
-                     r_l = (obj%e_tb%r_l(ie2) + obj%e_tb%r_l(ie1))/2._rp
-                     f_cut = fermi_function(r - r_0, 1._rp/r_l)
-
-                     t1 = ((obj%e_tb%p(ie2, 1) + obj%e_tb%p(ie1, 1))/2)**2
-                     t2 = f_cut*exp(-t1*r)*(t1 + (1._rp - f_cut)/r_l)
-
-                     d_rho = (rr(ix)/r)*t2
+                     t2 = t2_cache(ia1, nn)
+                     d_rho = (obj%a_tb%rn(ia1, nn, ix)/r_cache(ia1, nn))*t2
 
                      do io = 1, obj%e_tb%no(ie2)
                  obj%f_at(ia1, ix) = obj%f_at(ia1, ix) - d_rho*(d_B(ia1, 0, io, io, ix)*rhodens(1, imat_spin(io), imat_spin(io)) + &
@@ -386,7 +415,7 @@ contains
          end do
       end select
 
-   end subroutine calculate_forces_per_point
+   end subroutine calculate_forces_kernel
 
    subroutine initialize(obj)
       class(forces), intent(inout) :: obj
