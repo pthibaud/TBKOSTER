@@ -73,6 +73,7 @@ unit_tests/string/CMakeFiles/*
 *.synctex.gz
 *.toc
 
+#TBKOSTER related
 examples/
 fpretty/
 .venv
@@ -82,6 +83,7 @@ doc/src/Userguide.pdf
 doc/Userguide.pdf
 doc/Formalism.pdf
 TBKExamples
+fort.6
 
 python/.python-version
 .gitignore
