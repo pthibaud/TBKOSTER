@@ -9,6 +9,7 @@ cmake_minimum_required(VERSION 3.13)
 
 set(PROJECT_NAME TBKOSTER)
 project(${PROJECT_NAME} VERSION 1.9.5.0 DESCRIPTION "Tight-Binding Kernel of Objects for SpinTronics Enhanced Research")
+enable_testing()
 message(STATUS "Preparing ${PROJECT_NAME}-${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}.${PROJECT_VERSION_TWEAK} ...")
 message(STATUS "Running on ${CMAKE_SYSTEM_NAME} version ${CMAKE_SYSTEM_VERSION}")
 

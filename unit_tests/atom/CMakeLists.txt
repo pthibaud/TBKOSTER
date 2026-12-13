@@ -77,5 +77,5 @@ if(BLAS_FOUND AND BLAS95_FOUND)
     endif()
   endif()
 endif()
-target_link_libraries(atom_test ${PROJECT_NAME} ${BLAS95_LIBRARIES} ${LAPACK_LIBRARIES} ${LAPACK95_LIBRARIES} OpenMP::OpenMP_Fortran Threads::Threads ${CMAKE_DL_LIBS}
+target_link_libraries(atom_test ${PROJECT_NAME} test_helpers ${BLAS95_LIBRARIES} ${LAPACK_LIBRARIES} ${LAPACK95_LIBRARIES} OpenMP::OpenMP_Fortran Threads::Threads ${CMAKE_DL_LIBS}
 )

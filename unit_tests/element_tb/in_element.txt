@@ -1,23 +1,18 @@
-&element_1
- number_of_elements = 2
- number_of_spins = 2
- /
-&element_2
- symbol = "Fe","C"
- /
-&element_3
- number_of_orbitals = 9,4
- /
-&element_4
- orbital(1,1:9) = 1,2,3,4,5,6,7,8,9
- q(1) = 7.0 ! On purpose
+&element
+ ne = 2
+ symbol(1) = 'Fe'
+ symbol(2) = 'C'
+ no(1) = 9
+ no(2) = 4
+ o(1,1:9) = 1,3,5,7,9,11,13,15,17
+ o(2,1:4) = 1,3,5,7
+ q(1) = 7.0
+ q(2) = 3.0
  i_stoner_d(1) = 1.0
-
- orbital(2,1:4) = 1,2,3,4
- q(2) = 3.0 ! On purpose
  i_stoner_d(2) = 0.0
  /
 &element_tb
- filename(1) = "/mnt/Data/Dropbox/github.com/TBKOSTER/Codes/TB/TB_PARAM/fe_par_fcc_bcc_sc_gga"
- filename(2) = "/mnt/Data/Dropbox/github.com/TBKOSTER/Codes/TB/TB_PARAM/c_par_105"
+ tb_type = 'nrl'
+ filename(1) = "../../tb_parameters/fe_par_fcc_bcc_sc_gga_fl"
+ filename(2) = "../../tb_parameters/c_par_105"
  /

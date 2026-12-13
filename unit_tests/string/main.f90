@@ -1,8 +1,12 @@
 program main
+	use test_helpers, only: test_report
+	implicit none
 	print *
-	!call test_clean_str()
-	!print *
+	call test_clean_str()
+	print *
 	call test_int2str()
+	print *
+	call test_is_str_log()
 	print *
 	call test_is_str_int()
 	print *
@@ -16,13 +20,31 @@ program main
 	print *
 	call test_upper()
 	print *
+	call test_report()
 end program main
 
 subroutine test_clean_str()
 	use string_mod
+	use test_helpers
 	implicit none
 
+	call check_str(clean_str(achar(9)//'abc'), 'abc', 'clean_str: leading tab')
+	call check_str(clean_str('a'//achar(9)//'b'), 'a b', 'clean_str: inner tab')
+	call check_str(clean_str('  xyz'), 'xyz', 'clean_str: leading blanks')
+	call check_true(len_trim(clean_str(achar(9)//achar(9))) == 0, 'clean_str: only tabs')
 end subroutine test_clean_str
+
+subroutine test_is_str_log()
+	use string_mod
+	use test_helpers
+	implicit none
+
+	call check_logical(is_str_log('t'), .true., 'is_str_log: t')
+	call check_logical(is_str_log('.false.'), .true., 'is_str_log: .false.')
+	call check_logical(is_str_log('x'), .false., 'is_str_log: x')
+	call check_logical(str2log('T'), .true., 'str2log: T')
+	call check_logical(str2log('F'), .false., 'str2log: F')
+end subroutine test_is_str_log
 
 subroutine test_int2str()
 	use string_mod
