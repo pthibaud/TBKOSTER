@@ -208,8 +208,6 @@ contains
       write (output_unit, *) 'DEBUG == Entering add_delta_h_ov'
 #endif
 
-      if (allocated(delta_v_ov)) deallocate (delta_v_ov)
-      if (allocated(delta_h_ov)) deallocate (delta_h_ov)
       allocate (delta_v_ov(obj%a_tb%na, 3, obj%a_tb%ns), delta_h_ov(obj%nh, obj%nh))
 
       delta_v_ov = obj%delta_v_lcn + obj%delta_v_pen
@@ -264,8 +262,6 @@ contains
       end select
 
       h_k = h_k + delta_h_ov
-      if (allocated(delta_v_ov)) deallocate (delta_v_ov)
-      if (allocated(delta_h_ov)) deallocate (delta_h_ov)
    end subroutine add_delta_h_ov
 
    subroutine add_delta_h_so(obj, h_k)
@@ -334,7 +330,7 @@ contains
             end do
          end do
 
-         if (diag .eqv. .true.) then
+         if (diag) then
             do ia1 = 1, obj%a_tb%na
                ie1 = obj%a_tb%ia2ie(ia1)
                do io1 = 1, obj%e_tb%no(ie1)
@@ -368,7 +364,7 @@ contains
                   end do
                end do
             end do
-            if (diag .eqv. .true.) then
+            if (diag) then
                do ia1 = 1, obj%a_tb%na
                   ie1 = obj%a_tb%ia2ie(ia1)
                   do io1 = 1, obj%e_tb%no(ie1)
@@ -482,19 +478,19 @@ contains
       write (output_unit, *) 'DEBUG == Entering build_v_k'
       write (output_unit, '(I5,1X,F10.7,1X,F10.7,1X,F10.7)') ik, obj%k%x(ik, :)
 #endif
-      if (.not. allocated(c_k)) allocate (c_k(obj%a_tb%na, obj%a_tb%nn_max, obj%a_tb%nsp))
-      if (.not. allocated(s_k)) allocate (s_k(obj%nh, obj%nh))
-      if (.not. allocated(s_k_work)) allocate (s_k_work(obj%nh, obj%nh))
-      if (.not. allocated(w_k)) allocate (w_k(obj%nh))
-      if (.not. allocated(v_k1)) allocate (v_k1(obj%nh, obj%nh))
-      if (.not. allocated(v_k2)) allocate (v_k2(obj%nh, obj%nh))
+      allocate (c_k(obj%a_tb%na, obj%a_tb%nn_max, obj%a_tb%nsp))
+      allocate (s_k(obj%nh, obj%nh))
+      allocate (s_k_work(obj%nh, obj%nh))
+      allocate (w_k(obj%nh))
+      allocate (v_k1(obj%nh, obj%nh))
+      allocate (v_k2(obj%nh, obj%nh))
 #if defined(DEBUG)
       write (output_unit, *) "DEBUG ==> 1"
 #endif
       call TBKOSTER_flush(output_unit)
 
       ! Build reciprocal space projections
-      k_point(:) = obj%k%x(ik, :)
+      k_point = obj%k%x(ik, :)
       c_k = obj%a_tb%build_c_k(k_point)
       v_k1 = obj%build_projection_k(obj%h_r, c_k, .true.)
       s_k = obj%build_projection_k(obj%s_r, c_k, .true.)
@@ -546,7 +542,6 @@ contains
       ! OUTPUT
       real(rp), dimension(obj%nh) :: w_k
       ! LOCAL
-      integer :: ih, jh, ia, ja, ie1, ie2, is
       complex(rp), dimension(:, :, :), allocatable :: c_k
       complex(rp), dimension(:, :), allocatable :: h_k, s_k
       real(rp), dimension(3) :: k_point ! a k-point
@@ -563,11 +558,11 @@ contains
       write (output_unit, *) 'DEBUG == Entering build_w_k'
       write (output_unit, '(I5,1X,F10.7,1X,F10.7,1X,F10.7)') ik, obj%k%x(ik, :)
 #endif
-      if (.not. allocated(c_k)) allocate (c_k(obj%a_tb%na, obj%a_tb%nn_max, obj%a_tb%nsp))
-      if (.not. allocated(h_k)) allocate (h_k(obj%nh, obj%nh))
-      if (.not. allocated(s_k)) allocate (s_k(obj%nh, obj%nh))
+      allocate (c_k(obj%a_tb%na, obj%a_tb%nn_max, obj%a_tb%nsp))
+      allocate (h_k(obj%nh, obj%nh))
+      allocate (s_k(obj%nh, obj%nh))
       ! Build reciprocal space projections
-      k_point(:) = obj%k%x(ik, :)
+      k_point = obj%k%x(ik, :)
       c_k = obj%a_tb%build_c_k(k_point)
       h_k = obj%build_projection_k(obj%h_r, c_k, .true.)
       s_k = obj%build_projection_k(obj%s_r, c_k, .true.)
@@ -594,7 +589,7 @@ contains
       ! INPUT
       class(hamiltonian_tb), intent(inout) :: obj
       ! LOCAL
-      integer :: ia, l, ispin, jspin, ispin_rev, sigma
+      integer :: ia, l
       real(rp) :: m_z, m_r
       real(rp), dimension(3) :: m_cart, m_sph, b_pen_1, b_pen_2
 
@@ -1148,9 +1143,6 @@ contains
                do l = 1, 3 ! subshell loop
                   do ispin = 1, 2
                      sigma = 3 - 2*ispin ! sigma = +-1
-                     !obj%delta_v_pen(ia,l,ispin) &
-                     ! = obj%delta_v_pen(ia,l,ispin) &
-                     ! - obj%a_tb%b_pen(ia,3)
                      obj%delta_v_pen(ia, l, ispin) &
                         = obj%delta_v_pen(ia, l, ispin) &
                           - obj%a_tb%b_pen(ia, 3)*sigma
