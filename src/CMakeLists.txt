@@ -65,14 +65,10 @@ endif(ENABLE_OPENMP)
 set(BLA_F95 OFF) #put on if Intel LAPACK 95 interface is needed
 
 find_package(BLAS REQUIRED)
-if(BLAS_FOUND)
-  message(STATUS "BLAS libraries: ${BLAS_LIBRARIES}")
-endif()
+message(STATUS "BLAS libraries: ${BLAS_LIBRARIES}")
 
 find_package(LAPACK REQUIRED)
-if(LAPACK_FOUND)
-  message(STATUS "LAPACK libraries: ${LAPACK_LIBRARIES}")
-endif()
+message(STATUS "LAPACK libraries: ${LAPACK_LIBRARIES}")
 
 if(BLAS95_FOUND)
   message(STATUS "BLAS Fortran 95 interface Found")
@@ -87,7 +83,7 @@ endif()
 
 # MKL machine dependant stuffs  
 # check https://software.intel.com/en-us/articles/intel-mkl-link-line-advisor to comply with
-if (BLAS_FOUND AND BLAS95_FOUND)
+if (BLAS95_FOUND)
   if (BLA_VENDOR MATCHES "^Intel")
     if(NOT DEFINED ENV{MKL_IL})
       set(ENV{MKL_IL} ilp64)
@@ -134,14 +130,14 @@ if (BLAS_FOUND AND BLAS95_FOUND)
   endif()
 endif()
 
-if(ENABLE_FORTRAN_STDLIB)
-  set(fortran_stdlib_LIBRARIES "fortran_stdlib::fortran_stdlib")
-  set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -DFORTRAN_STDLIB_FOUND")
-  target_link_libraries(${PROJECT_NAME} PUBLIC ${fortran_stdlib_LIBRARIES})
-endif(ENABLE_FORTRAN_STDLIB)
+set(fortran_stdlib_LIBRARIES "fortran_stdlib::fortran_stdlib")
+set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -DFORTRAN_STDLIB_FOUND")
+target_link_libraries(${PROJECT_NAME} PUBLIC ${fortran_stdlib_LIBRARIES})
 
 if(ENABLE_OPENMP)
-  target_link_libraries(${PROJECT_NAME}.x ${PROJECT_NAME} ${BLAS95_LIBRARIES} ${LAPACK_LIBRARIES} ${LAPACK95_LIBRARIES} ${fortran_stdlib_LIBRARIES} OpenMP::OpenMP_Fortran Threads::Threads ${CMAKE_DL_LIBS})
+  set(openmp_libraries OpenMP::OpenMP_Fortran)
 else(ENABLE_OPENMP)
-  target_link_libraries(${PROJECT_NAME}.x ${PROJECT_NAME} ${BLAS95_LIBRARIES} ${LAPACK_LIBRARIES} ${LAPACK95_LIBRARIES} ${fortran_stdlib_LIBRARIES} Threads::Threads ${CMAKE_DL_LIBS})
+  set(openmp_libraries "")
 endif(ENABLE_OPENMP)
+
+target_link_libraries(${PROJECT_NAME}.x ${PROJECT_NAME} ${BLAS95_LIBRARIES} ${LAPACK_LIBRARIES} ${LAPACK95_LIBRARIES} ${openmp_libraries} Threads::Threads ${CMAKE_DL_LIBS})
