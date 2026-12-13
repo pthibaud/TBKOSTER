@@ -382,10 +382,22 @@ contains
 #if defined(OpenMP_Fortran_FOUND)
 !$OMP PARALLEL PRIVATE(ik,isl,v_k,q_out_k,om_k)
 #endif
+#if !defined(OpenMP_Fortran_FOUND)
+         ! Reuse the charge temporaries across k-points in serial builds
+         if (obj%ni_max > 1) then
+            q_out_k = charge(obj%a)
+            om_k = charge(obj%a)
+         end if
+#endif
          do ik = 1, obj%k%nx
+#if defined(OpenMP_Fortran_FOUND)
+            ! OpenMP private copies start unallocated, so build them per k-point
             if (obj%ni_max > 1) then
                q_out_k = charge(obj%a)
                om_k = charge(obj%a)
+            end if
+#endif
+            if (obj%ni_max > 1) then
                if (obj%h%e_e_interaction == 'ujb') then
                   q_out_k%rho_net_out_diagonal = .false.
                end if
